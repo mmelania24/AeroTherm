@@ -42,6 +42,7 @@ PAGES = {
     "investigations": st.Page(P + "investigations.py", title="Investigations", url_path="investigations"),
     "validation": st.Page(P + "validation.py", title="Engineering Validation", url_path="validation"),
     "docs": st.Page(P + "docs.py", title="Engineering Documents", url_path="docs"),
+    "learn_ref": st.Page(P + "learn_reference.py", title="Course Reference", url_path="course-reference"),
     "demo": st.Page(P + "demo.py", title="Professor Demo Mode", url_path="demo"),
     "settings": st.Page(P + "settings.py", title="Settings & Controls", url_path="settings"),
 }

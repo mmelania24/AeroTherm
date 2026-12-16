@@ -63,7 +63,15 @@ const CSS = `
 .at-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .at-msg{background:rgba(6,12,24,.9);border:1px solid #38c6f4;border-radius:10px;padding:18px 26px;text-align:center;pointer-events:auto;max-width:460px}
 .at-msg h3{margin:0 0 6px 0;color:#38c6f4;font-size:18px}.at-msg p{margin:4px 0;font-size:13px;color:#cfe0ee}
-.at-help{position:absolute;inset:60px 25%;display:none;font-size:12px;line-height:1.7}
+.at-help{position:absolute;inset:60px 25%;display:none;font-size:12px;line-height:1.7;z-index:5}
+.at-pause{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,8,16,.55);z-index:4}
+.at-pause .box{background:rgba(8,16,30,.96);border:1px solid #38c6f4;border-radius:12px;padding:18px 22px;width:340px;text-align:center}
+.at-pause h3{margin:0 0 4px 0;color:#38c6f4;font-size:20px;letter-spacing:.12em}
+.at-pause .sum{font-size:12px;color:#9fb3c8;margin-bottom:12px}
+.at-pause button{display:block;width:100%;margin:6px 0;padding:9px 10px;border-radius:7px;font-size:14px;cursor:pointer;
+  background:#0f2338;border:1px solid rgba(56,198,244,.45);color:#e8f6ff}
+.at-pause button:hover{background:#15334f}.at-pause button.pri{background:#0f4a66;border-color:#38c6f4;font-weight:600}
+.at-live-more{display:block;margin-top:6px;font-size:11px;color:#38c6f4;cursor:pointer;text-align:right}
 .at-scrub{position:absolute;left:330px;right:200px;bottom:158px;display:none}
 .at-fps{position:absolute;left:290px;right:320px;top:10px;display:none;font:10.5px/1.45 Menlo,monospace;color:#bfe9ff;text-align:center;
   background:rgba(5,10,20,.85);border:1px solid rgba(56,198,244,.35);border-radius:5px;padding:3px 8px;pointer-events:none}
@@ -77,7 +85,7 @@ const HTML = `<div class="at-root" tabindex="0">
   <canvas class="gl"></canvas>
   <div class="at-panel at-tl"><div class="at-title" data-k="mtitle">Mission</div><div data-k="mbody"></div></div>
   <div class="at-rcol">
-  <div class="at-panel at-tr"><div class="at-title">Live engineering data</div><div data-k="live"></div></div>
+  <div class="at-panel at-tr"><div class="at-title" data-k="livetitle">Live engineering data</div><div data-k="live"></div></div>
   <div class="at-warn" data-k="warn"></div>
   <div class="at-panel at-legend" data-k="legend"><div class="at-title">Thermal Vision · component temperature</div>
     <div class="bar" data-k="lbar"></div><div class="ticks" data-k="lticks"></div>
@@ -90,6 +98,7 @@ const HTML = `<div class="at-root" tabindex="0">
   <div class="at-lever" data-k="lever"><div class="slot"></div><div class="knob" data-k="lknob"></div><div class="lbl">THROTTLE</div></div>
   <div class="at-stick" data-k="stick"><div class="knob" data-k="sknob"></div><div class="lbl">STICK (drag)</div></div>
   <div class="at-scrub" data-k="scrub"><input type="range" min="0" max="1000" value="0" data-k="scrubin"></div>
+  <div class="at-pause" data-k="pause"></div>
   <div class="at-panel at-help" data-k="help"></div>
   <div class="at-center" data-k="center"></div>
   <div class="at-fps" data-k="fps"></div>
@@ -122,7 +131,10 @@ export default function (component) {
   // early if a rerun interrupts this call, so it only disposes when the simulator has really left the page.
   const cleanup = () => setTimeout(() => { if (!host.isConnected && sim.dispose) { sim.dispose(); sim.sid = null; } }, 250);
   if (!data || !data.p) return cleanup;
-  if (sim.sid === data.sid) return cleanup;  // same session: keep the running simulation untouched
+  if (sim.sid === data.sid) {                // same session: keep the running simulation untouched
+    if (sim.setMode) sim.setMode((data.settings || {}).ui_mode);   // Beginner/Engineering switch only changes the HUD
+    return cleanup;
+  }
   sim.sid = data.sid;
   const base = window.location.href.split("?")[0].split("#")[0].replace(/[^/]*$/, "");
   import(new URL("app/static/vendor/three.module.min.js", base).href).then((THREE) => {
@@ -145,6 +157,8 @@ function startSim(THREE, host, sim, D, setStateValue) {
   const htmlCache = new Map();          // write innerHTML only when the text actually changed
   const setHTML = (el, h) => { if (htmlCache.get(el) !== h) { htmlCache.set(el, h); el.innerHTML = h; } };
   const P = D.p, ENV = Object.assign({}, D.env), M = D.mission || {}, S = D.settings || {};
+  let BEGIN = S.ui_mode === "beginner";     // Beginner: fewer instruments and plain-language live data (same simulation)
+  let liveAll = !BEGIN;
   const REPLAY = D.replay || null;
   const old = host.querySelector("canvas.gl"); const canvas = document.createElement("canvas"); canvas.className = "gl"; old.replaceWith(canvas);
   const AC = new AbortController(); const sig = { signal: AC.signal };
@@ -334,7 +348,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
     rings.forEach(r => { r.passed = false; r.mesh.material.color.set(0x38c6f4); });
     thermHist.t = []; thermHist.b = []; thermHist.e = []; thermHist.m = [];
     lastLogged = null; startTime = performance.now(); snapPrev(); blendPose(1);
-    $("center").innerHTML = "";
+    $("center").innerHTML = ""; if ($("pause").style.display !== "none") $("pause").style.display = "none";
     if (st.mode === "catapult") event("info", "On the catapult rail. Throttle up, then press SPACE to fire the launch valve.");
     else if (st.mode === "air") event("info", st.motor_failed ? "Motor failure at altitude! Glide to the landing zone." : "Airborne start.");
     else event("info", "On the runway. Throttle up (W or lever), pull back gently (DOWN arrow) at ~1.3x stall speed.");
@@ -353,7 +367,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
     keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = true;
     const k = e.key.toLowerCase();
     if (k === "t") toggle("thermal"); else if (k === "x") toggle("xray"); else if (k === "c") { modes.cam = (modes.cam + 1) % 4; refreshBtns(); }
-    else if (k === "p") { paused = !paused; refreshBtns(); } else if (k === "r") { if (!REPLAY) reset(); }
+    else if (k === "p" || e.key === "Escape") { setPaused(!paused); } else if (k === "r") { if (!REPLAY) reset(); }
     else if (k === "f") { ctrl.flaps = !ctrl.flaps; refreshBtns(); } else if (k === "g" && P.retract) { ctrl.gear = !ctrl.gear; refreshBtns(); }
     else if (k === "e") { if (!START.motor_failed) { ctrl.motor = !ctrl.motor; refreshBtns(); } }
     else if (k === "h") { const h = $("help"); h.style.display = h.style.display === "block" ? "none" : "block"; }
@@ -417,7 +431,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
   // buttons
   const BTN = [["Thermal (T)", () => toggle("thermal"), () => modes.thermal], ["X-Ray (X)", () => toggle("xray"), () => modes.xray],
     ["Exploded (V)", () => { modes.exploded = !modes.exploded; }, () => modes.exploded],
-    ["Camera (C)", () => { modes.cam = (modes.cam + 1) % 4; }, () => false], ["Pause (P)", () => { paused = !paused; }, () => paused],
+    ["Camera (C)", () => { modes.cam = (modes.cam + 1) % 4; }, () => false], ["Pause (P)", () => setPaused(!paused), () => paused],
     ["Flaps (F)", () => { ctrl.flaps = !ctrl.flaps; }, () => ctrl && ctrl.flaps], ["Brakes (B)", null, () => ctrl && ctrl.brakes],
     ["Motor (E)", () => { if (!START.motor_failed) ctrl.motor = !ctrl.motor; }, () => ctrl && ctrl.motor],
     ["Assist", () => { ctrl.assist = !ctrl.assist; }, () => ctrl && ctrl.assist],
@@ -427,15 +441,54 @@ function startSim(THREE, host, sim, D, setStateValue) {
     ["FPS (I)", () => showFps(!diag.show), () => diag.show], ["Help (H)", () => { const h = $("help"); h.style.display = h.style.display === "block" ? "none" : "block"; }, () => false],
     ["End flight → Debrief", () => endFlight("User ended the flight"), () => false]];
   if (P.retract) BTN.splice(6, 0, ["Gear (G)", () => { ctrl.gear = !ctrl.gear; }, () => ctrl && ctrl.gear]);
+  // Beginner mode keeps the flying controls and Thermal Vision; the analysis tools stay on their keys (X, V, I) and in Engineering mode
+  const BEGIN_HIDE = ["X-Ray (X)", "Exploded (V)", "Speed ×0.25", "×4", "FPS (I)"];
   if (START.mode === "catapult") BTN.unshift(["LAUNCH (Space)", () => fireCatapult(), () => launchStep >= 0]);
-  const btnEls = [];
+  const btnEls = [], hideable = [];
   BTN.forEach(([label, fn, on]) => {
     const b = document.createElement("button"); b.className = "at-btn"; b.textContent = label;
     if (label.startsWith("Brakes")) { b.addEventListener("pointerdown", () => { ctrl.brakes = true; }, sig); b.addEventListener("pointerup", () => { ctrl.brakes = false; }, sig); }
     else b.addEventListener("click", () => { fn && fn(); refreshBtns(); host.focus({ preventScroll: true }); }, sig);
     $("btns").appendChild(b); btnEls.push([b, on]);
+    if (BEGIN_HIDE.includes(label)) hideable.push(b);
   });
+  function applyMode() { for (const b of hideable) b.style.display = BEGIN ? "none" : ""; }
+  applyMode();
+  sim.setMode = (m) => { const nb = m === "beginner"; if (nb === BEGIN) return; BEGIN = nb; liveAll = !BEGIN; applyMode(); updatePanels(); };
   function refreshBtns() { btnEls.forEach(([b, on]) => b.classList.toggle("on", !!on())); }
+  // pause menu (Esc / P / Pause button).  Replays keep the plain pause used by the scrubber.
+  function setPaused(v) {
+    if (ended && !REPLAY) return;
+    paused = v; refreshBtns(); showPause();
+  }
+  function showPause() {
+    const el = $("pause");
+    if (!paused || ended || REPLAY) { if (el.style.display !== "none") el.style.display = "none"; return; }
+    const hot = hottest();
+    el.innerHTML = `<div class="box"><h3>PAUSED</h3>
+      <div class="sum">${fmt(s.t, 0)} s flown · ${fmt(s.dist / 1000, 2)} km · ${fmt(s.E_chem / 3600, 2)} Wh used · battery ${fmt(s.soc * 100, 0)} %<br>
+      Hottest part: ${hot.name} ${fmt(hot.T, 0)} °C (limit ${hot.lim} °C)</div>
+      <button class="pri" data-a="resume">Resume (P / Esc)</button>
+      <button data-a="restart">Restart this flight (R)</button>
+      <button data-a="help">Controls (H)</button>
+      <button data-a="end">End flight → Debrief</button></div>`;
+    el.style.display = "flex";
+  }
+  $("live").addEventListener("click", (e) => {
+    if (e.target && e.target.dataset && e.target.dataset.k === "livemore") { liveAll = !liveAll; updatePanels(); host.focus({ preventScroll: true }); }
+  }, sig);
+  $("pause").addEventListener("click", (e) => {
+    const a = e.target && e.target.dataset ? e.target.dataset.a : null; if (!a) return;
+    if (a === "resume") setPaused(false);
+    else if (a === "restart") { reset(); showPause(); refreshBtns(); }
+    else if (a === "help") { const h = $("help"); h.style.display = h.style.display === "block" ? "none" : "block"; }
+    else if (a === "end") { paused = false; showPause(); endFlight("User ended the flight"); }
+    host.focus({ preventScroll: true });
+  }, sig);
+  function hottest() {   // the component closest to its temperature limit
+    const c = [["Battery", s.Tb, P.T_lim_b], ["ESC", s.Te, P.T_lim_e], ["Motor", s.Tm, P.T_lim_m]].map(([n, T, l]) => ({ name: n, T: T - K0, lim: l }));
+    return c.reduce((a, b) => (b.lim - b.T < a.lim - a.T ? b : a));
+  }
   $("help").innerHTML = `<div class="at-title">Controls</div>
    <b>Throttle</b>: W / S or drag the lever · <b>Pitch</b>: ${S.invert ? "UP arrow = nose up" : "DOWN arrow = nose up (pull), UP = nose down"} ·
    <b>Roll</b>: LEFT / RIGHT · <b>Rudder / nose-wheel steering</b>: A / D · <b>Brakes</b>: hold B · <b>Flaps</b>: F · <b>Gear</b>: G (retractable only) ·
@@ -547,22 +600,27 @@ function startSim(THREE, host, sim, D, setStateValue) {
     g.fillStyle = "#9fb3c8"; g.font = "10px sans-serif"; g.textAlign = "center"; g.fillText("ATTITUDE", 0, R + 12); g.restore();
   }
   // gauges in display order with a priority (1 = always shown); narrow windows drop the lowest priorities instead of clipping
-  const GAUGES = [
-    [1, (x, y, R) => gauge(x, y, R, out.V, 0, 40, "AIRSPEED", "m/s", 1)],
-    [1, (x, y, R) => attitude(x, y, R)],
-    [1, (x, y, R) => gauge(x, y, R, s.y, 0, 400, "ALTITUDE", "m (MSL+field)", 0)],
-    [3, (x, y, R) => gauge(x, y, R, out.vs, -10, 10, "VERT SPEED", "m/s", 1)],
-    [4, (x, y, R) => gauge(x, y, R, ((s.psi * 180 / Math.PI) % 360 + 360) % 360, 0, 360, "HEADING", "deg", 0)],
-    [1, (x, y, R) => gauge(x, y, R, out.tau * 100, 0, 100, "THROTTLE", "%", 0)],
-    [3, (x, y, R) => gauge(x, y, R, out.I, 0, P.I_esc_max * 1.25, "CURRENT", "A", 1, P.I_esc_max)],
-    [1, (x, y, R) => gauge(x, y, R, s.soc * 100, 0, 100, "BATTERY", "% SOC", 0)],
-    [2, (x, y, R) => gauge(x, y, R, s.Tb - K0, 0, 90, "BATT TEMP", "°C", 1, P.T_lim_b)],
-    [2, (x, y, R) => gauge(x, y, R, s.Tm - K0, 0, 150, "MOTOR TEMP", "°C", 1, P.T_lim_m)],
-    [2, (x, y, R) => gauge(x, y, R, s.Te - K0, 0, 130, "ESC TEMP", "°C", 1, P.T_lim_e)],
+  // [priority, draw, shown in Beginner mode, shown in Engineering mode]
+  const GAUGES_ALL = [
+    [1, (x, y, R) => gauge(x, y, R, out.V, 0, 40, "AIRSPEED", "m/s", 1), 1, 1],
+    [1, (x, y, R) => attitude(x, y, R), 1, 1],
+    [1, (x, y, R) => gauge(x, y, R, out.agl, 0, 300, "HEIGHT", "m above ground", 0), 1, 0],
+    [1, (x, y, R) => gauge(x, y, R, s.y, 0, 400, "ALTITUDE", "m (MSL+field)", 0), 0, 1],
+    [3, (x, y, R) => gauge(x, y, R, out.vs, -10, 10, "VERT SPEED", "m/s", 1), 0, 1],
+    [4, (x, y, R) => gauge(x, y, R, ((s.psi * 180 / Math.PI) % 360 + 360) % 360, 0, 360, "HEADING", "deg", 0), 0, 1],
+    [1, (x, y, R) => gauge(x, y, R, out.tau * 100, 0, 100, "THROTTLE", "%", 0), 1, 1],
+    [3, (x, y, R) => gauge(x, y, R, out.I, 0, P.I_esc_max * 1.25, "CURRENT", "A", 1, P.I_esc_max), 0, 1],
+    [1, (x, y, R) => gauge(x, y, R, s.soc * 100, 0, 100, "BATTERY", "% charge", 0), 1, 1],
+    [1, (x, y, R) => { const h = hottest(); gauge(x, y, R, h.T, 0, h.lim + 20, "HOTTEST", h.name + " °C", 0, h.lim); }, 1, 0],
+    [2, (x, y, R) => gauge(x, y, R, s.Tb - K0, 0, 90, "BATT TEMP", "°C", 1, P.T_lim_b), 0, 1],
+    [2, (x, y, R) => gauge(x, y, R, s.Tm - K0, 0, 150, "MOTOR TEMP", "°C", 1, P.T_lim_m), 0, 1],
+    [2, (x, y, R) => gauge(x, y, R, s.Te - K0, 0, 130, "ESC TEMP", "°C", 1, P.T_lim_e), 0, 1],
   ];
+  let GAUGES = null, gaugeMode = null;
   function drawInstruments() {
     const w = instW, h = instH; if (!w || !h) return;
     ictx.setTransform(IDPR, 0, 0, IDPR, 0, 0); ictx.clearRect(0, 0, w, h);
+    if (gaugeMode !== BEGIN) { GAUGES = GAUGES_ALL.filter(g => (BEGIN ? g[2] : g[3])); gaugeMode = BEGIN; }
     const STATUS_W = 112, MIN_DX = 66;
     let fit = Math.min(GAUGES.length, Math.floor((w - STATUS_W - 16) / MIN_DX));
     let maxPri = 4; while (maxPri > 1 && GAUGES.filter(g => g[0] <= maxPri).length > fit) maxPri--;
@@ -596,7 +654,17 @@ function startSim(THREE, host, sim, D, setStateValue) {
       ["Overall η = TV/P_chem", fmt(100 * etaTot, 0) + " %"], ["Energy used", fmt(s.E_chem / 3600, 2) + " Wh"],
       ["Est. RPM (C_P = 0.04)", out.P_shaft > 1 ? fmt(60 * Math.cbrt(out.P_shaft / (0.04 * out.rho * Math.pow(P.D_prop, 5))), 0) : "0"],
       ["Sim time", fmt(s.t, 1) + " s ×" + timeScale + (paused ? " PAUSED" : "")]];
-    setHTML($("live"), rows.map(r => `<div class="at-row"><span>${r[0]}</span><span>${r[1]}</span></div>`).join(""));
+    let showRows = rows;
+    setHTML($("livetitle"), liveAll ? "Live engineering data" : "Flight data");
+    if (!liveAll) {
+      const hot = hottest();
+      showRows = [["Speed", fmt(out.V) + " m/s"], ["Slowest safe speed (stall)", fmt(Vs) + " m/s"], ["Height above ground", fmt(out.agl, 0) + " m"],
+        ["Battery left", fmt(s.soc * 100, 0) + " %"], ["Power from battery", fmt(out.P_chem, 0) + " W"],
+        ["Hottest part", `${hot.name} ${fmt(hot.T, 0)} °C / ${hot.lim} °C`], ["Energy used", fmt(s.E_chem / 3600, 2) + " Wh"],
+        ["Sim time", fmt(s.t, 1) + " s" + (paused ? " PAUSED" : "")]];
+    }
+    setHTML($("live"), showRows.map(r => `<div class="at-row"><span>${r[0]}</span><span>${r[1]}</span></div>`).join("") +
+      (BEGIN ? `<span class="at-live-more" data-k="livemore">${liveAll ? "Show less" : "Show all engineering data"}</span>` : ""));
     const nextR = ringIdx < rings.length ? rings[ringIdx] : null;
     let mb = (M.brief_short ? `<div style="color:#cfe0ee;margin-bottom:4px">${M.brief_short}</div>` : "");
     if (rings.length) mb += `<div class="at-row"><span>Checkpoints</span><span>${ringIdx} / ${rings.length}</span></div>`;
@@ -841,7 +909,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
       textures: renderer.info.memory.textures, steps_per_s: +diag.steps.toFixed(1), dropped_s: +diag.dropped.toFixed(2), loops: loopCount() }) };
   // full teardown: stop the loop, release every listener/observer and all GPU buffers, then the WebGL context itself
   sim.dispose = () => {
-    if (disposed) return; disposed = true;
+    if (disposed) return; disposed = true; sim.setMode = null;
     AC.abort(); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
     scene.traverse((o) => {
       if (o.geometry) o.geometry.dispose();

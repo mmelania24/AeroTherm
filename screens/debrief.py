@@ -28,6 +28,8 @@ by_id = {f["id"]: f for f in ss.flights}      # look up by id: the recorder keep
 ids = list(by_id)
 sel = st.selectbox("Flight", ids[::-1], format_func=lambda i: f"#{i} · {by_id[i]['title']} · {by_id[i]['reason']}")
 rec = by_id[sel]
+if rec["id"] > ss.get("tut_last_flight_id", 0):
+    ss.tut_debrief_seen = True                 # tutorial step: the player opened the debrief of a tutorial flight
 rep, p, s = rec["replay"], rec["p"], rec["replay"]["state"]
 d = rep["data"]
 if len(d["t"]) < 2:

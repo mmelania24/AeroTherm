@@ -1,143 +1,249 @@
-"""LEARN MODE: AME 310 concepts used in AEROTHERM, worked examples reproduced live by the engine, prediction activities."""
+"""INTERACTIVE LESSONS: fourteen Predict -> Experiment -> Observe -> Understand -> Challenge lessons.
+
+Every number comes from the engine (game/lessons.py); predictions and challenges are graded against engine results.
+The original Learn content (method, course worked examples, glossary) is on the Course Reference page.
+"""
 from __future__ import annotations
 
-import numpy as np
-import pandas as pd
+import re
+import time
+
 import streamlit as st
 
-from engine import analytic as an
-from engine.compressor import compressor
-from engine.heat_exchanger import aftercooler, cooling_water_flow
-from engine.tank_system import FillConfig, simulate_fill
-from viz.format import badges, K0
-from viz.plots import line, config as pcfg
+from engine.aircraft import build_params
+from game import garage
+from game.catalog import DEFAULT_BUILD
+from game.lessons import BY_ID, LESSONS, defaults
+from viz import ui
+from viz.format import badges, num
+from viz.plots import config as pcfg
 
 ss = st.session_state
-st.markdown("## Learn Mode")
-st.markdown(badges("course") + "&nbsp; Notation and sign convention follow the AME 310 course text (Borgnakke & Sonntag): "
-            "states 1, 2, 3; inlet *i*, exit *e*; **Q > 0 into the system, W > 0 out of the system** (so a compressor has Ẇ < 0). "
-            "Air is an ideal gas with constant specific heats from Table A.5: R = 0.287, C_p = 1.004, C_v = 0.717 kJ/kg·K, k = 1.40.",
-            unsafe_allow_html=True)
+ss.setdefault("lessons_done", {})
+ss.setdefault("lesson_state", {})
+STAGES = ["Predict", "Experiment", "Observe", "Understand", "Challenge"]
 
-mods = ["1 · Method & sign convention", "2 · SSSF devices (compressor, aftercooler, valves)", "3 · Transient tank (USUF)",
-        "4 · Lumped heating & the well-stirred tank", "5 · Aircraft energy chain & propeller CV", "6 · Predict-then-test",
-        "7 · Glossary"]
-m = st.radio("Module", mods, horizontal=True)
-
-if m == mods[0]:
-    st.markdown("""
-### The six-step method used everywhere in AEROTHERM
-1. **Draw & label** the system or control volume (CV), the states and every mass, heat and work interaction.
-2. **State assumptions** (steady or transient, adiabatic, ΔKE ≈ 0, ΔPE ≈ 0, ideal gas, constant specific heats…).
-3. **Conservation of mass.**
-4. **Conservation of energy**: write the general form, then **cross out** the terms the assumptions remove.
-5. **Properties** (ideal-gas relations, Table A.5).
-6. **Solve**, box the answer **with its sign and units**, and interpret it.
-""")
-    st.latex(r"\text{SSSF:}\quad \dot Q_{CV} + \sum \dot m_i\left(h_i + \tfrac{V_i^2}{2} + gz_i\right) = \dot W_{CV} + \sum \dot m_e\left(h_e + \tfrac{V_e^2}{2} + gz_e\right)")
-    st.latex(r"\text{USUF:}\quad m_2u_2 - m_1u_1 = {}_1Q_2 - {}_1W_2 + \sum m_i h_i - \sum m_e h_e")
-    st.markdown("**Sign convention check:** a compressor needs work input, so Ẇ < 0; an aftercooler loses heat to the water, so "
-                "Q̇ < 0 for the air. AEROTHERM reports every device with this convention (see the Lab energy table).")
-
-elif m == mods[1]:
-    st.markdown("### Course problem X4: compressor + aftercooler, reproduced by the engine")
-    X = an.COURSE_X4
-    c = compressor(X["P1"] * 1e3, X["T1"], X["P2"] * 1e3, X["m_dot"], model="prescribed", T2_prescribed=X["T2"])
-    a = aftercooler(X["T2"], X["T1"], X["m_dot"], eps=(X["T2"] - X["T3"]) / (X["T2"] - X["T1"]))
-    mw = cooling_water_flow(a.Q_dot, X["dT_water"])
-    st.markdown(f"Given ṁ = {X['m_dot']} kg/s, {X['P1']:.0f} → {X['P2']:.0f} kPa, T₁ = {X['T1']:.0f} K, T₂ = {X['T2']:.0f} K, "
-                f"aftercooler exit T₃ = {X['T3']:.0f} K, cooling water ΔT = {X['dT_water']:.0f} °C.")
-    st.latex(rf"\dot W_{{comp}} = \dot m C_p (T_1 - T_2) = {X['m_dot']}(1.004)({X['T1']:.0f} - {X['T2']:.0f}) = \boxed{{{c.W_dot / 1e3:.1f}\ \text{{kW}}}}\quad(\text{{course: }}{X['W_dot_kW']}\ \text{{kW}})")
-    st.latex(rf"\dot Q_{{ac}} = \dot m C_p (T_3 - T_2) = \boxed{{{a.Q_dot / 1e3:.1f}\ \text{{kW}}}}\quad(\text{{course: }}{X['Q_dot_kW']}\ \text{{kW}})")
-    st.latex(rf"\dot m_w = \frac{{-\dot Q_{{ac}}}}{{c_w \Delta T_w}} = \boxed{{{mw:.2f}\ \text{{kg/s}}}}\quad(\text{{course: }}{X['m_water']}\ \text{{kg/s}})")
-    st.markdown("### Throttling valve vs. nozzle / orifice (two different CVs)")
-    st.markdown("- **Throttle (isenthalpic):** SSSF, adiabatic, no work, ΔKE ≈ 0 ⇒ h_e = h_i ⇒ for an ideal gas T_e = T_i. "
-                "Pressure drops but temperature does not (ideal gas); entropy is generated.\n"
-                "- **Nozzle / launch-valve orifice:** SSSF, adiabatic, no work, but **KE is NOT negligible**: "
-                "h_i = h_e + V_e²/2. The gas accelerates and cools at the throat; the flow chokes when P_down/P_up < 0.528 "
-                "(k = 1.4). AEROTHERM uses this model for the catapult valve and the tank vent.")
-    st.markdown("**Beyond AME 310:** isentropic efficiency, entropy generation and exergy (Borgnakke Ch. 7–8) are shown in the "
-                "Lab as labelled extensions; the core analysis uses the First Law only.")
-
-elif m == mods[2]:
-    st.markdown("### Filling a rigid tank: cheat-sheet relations checked against the full simulation")
-    st.latex(r"\text{Insulated, evacuated: } u_2 = h_i \Rightarrow T_2 = kT_i \qquad \text{Insulated, initially at } P_1: \; T_2 = \frac{kT_iP_2}{P_2 + P_1\left(\frac{kT_i}{T_1} - 1\right)}")
-    P1, T1, Ti = 100e3, 298.15, 298.15
-    P2 = st.slider("Final pressure P₂ [kPa]", 150, 1000, 600, 50) * 1e3
-    T2_cs = an.insulated_fill_T2_from_P2(P2, P1, T1, Ti)
-    mi = an.mass_admitted_insulated(P1, P2, 0.005, Ti)
-    from engine.analytic import fill_constant_inlet
-    t = np.linspace(0, mi / 1e-3, 200)
-    m_, T_ = fill_constant_inlet(t, P1 * 0.005 / (287.0 * T1), T1, 1e-3, Ti)
-    st.markdown(f"Cheat sheet: **T₂ = {T2_cs - K0:.1f} °C**, admitted mass **m_i = {mi * 1e3:.2f} g**. "
-                f"The closed-form solution of the tank ODE m c_v dT/dt = ṁ(c_p T_i − c_v T) (separation of variables, independent of the "
-                f"cheat-sheet algebra) for the same admitted mass gives **T₂ = {T_[-1] - K0:.1f} °C** (difference {abs(T_[-1] - T2_cs):.2e} K). "
-                "The full transient simulation is checked against the same solution on the Validation page.")
-    st.markdown("### Course final sample 15 (variable inlet temperature, heat loss), reproduced")
-    S = an.COURSE_SAMPLE15
-    st.markdown(f"1 m³ tank from {S['P1']:.0f} kPa, {S['T1']:.0f} K to {S['P2']:.0f} kPa, {S['T2']:.0f} K with inlet T = 300 + 40a "
-                f"and Q = {S['Q_fill']:.0f} kJ. The engine's generic tank solver reproduces the worked solution; see the "
-                "Validation page (category 'Course examples') for each number and its tolerance.")
-
-elif m == mods[3]:
-    st.markdown("### The same ODE, three places: well-stirred tank, aircraft components, Category 6 tank wall")
-    st.latex(r"m c \frac{dT}{dt} = \dot Q - \dot W + \dot m c (T_i - T) \;\Rightarrow\; T(t) = T_\infty + (T_0 - T_\infty)e^{-t/\tau}")
-    E = an.COURSE_STIRRED_TANK
-    tau = E["tau_s"]
-    tt = np.linspace(0, 3600, 200)
-    T_course = an.lumped_step_response(tt, E["T1"], E["T_inf"], tau)
-    fig = line(tt / 60, {"Lumped solution (engine)": T_course}, "Course Ex. 5: well-stirred tank (45 kg water)", "t [min]", "T [°C]", height=330)
-    fig.add_scatter(x=[a / 60 for a, _ in E["table"]], y=[b for _, b in E["table"]], mode="markers", name="Course table",
-                    marker=dict(size=10, color="#ffb020"))
-    st.plotly_chart(fig, config=pcfg(), width="stretch")
-    st.markdown(f"T∞ = {E['T_inf']} °C and τ = mc/(ṁc) = {tau:.0f} s from the course solution. AEROTHERM's battery, ESC and motor use "
-                "exactly this form with Q̇ = heat generated and hA(T − T∞) in place of the flow term; Thermal Vision colours are "
-                "this temperature.")
-
-elif m == mods[4]:
-    st.markdown("### Energy chain of the electric aircraft (each box is a CV)")
-    st.latex(r"P_{chem} = V_{oc}I \;\to\; \underbrace{I^2R}_{\dot Q_{batt}} \;\to\; P_{term} = V_tI \;\to\; \underbrace{(1-\eta_{ESC})P_{term}}_{\dot Q_{ESC}} \;\to\; \underbrace{(1-\eta_m)P_{in}}_{\dot Q_{motor}} \;\to\; P_{shaft}")
-    st.markdown("**Propeller as an SSSF control volume** (inlet far upstream at V∞, exit in the slipstream at V_e; "
-                "adiabatic, Δh ≈ 0, ΔPE ≈ 0 — the KE term is the whole story):")
-    st.latex(r"-\dot W_{shaft} = \dot m\left(\frac{V_e^2}{2} - \frac{V_\infty^2}{2}\right),\qquad T = \dot m (V_e - V_\infty),\qquad \eta_{ideal} = \frac{TV_\infty}{\dot W_{shaft}} = \frac{2}{1 + V_e/V_\infty}")
-    st.markdown("The shaft work that does not become thrust work stays as kinetic energy in the slipstream (and profile losses). "
-                "A bigger disk moves more air more slowly, which wastes less KE: that is why the 15-inch propeller has the best "
-                "static thrust per watt.")
-
-elif m == mods[5]:
-    st.markdown("### Predict, then test with the real model")
-    q = st.radio("Q1. Tank charged to 800 kPa with an aftercooler (ε = 0.9) vs. without (ε = 0). Which takes LONGER to reach 800 kPa?",
-                 ["Without aftercooler", "With aftercooler", "Same time"], index=None)
-    if q:
-        a0 = simulate_fill(FillConfig(eps_ac=0.0, n_out=300)).summary["t_cutoff"]
-        a1 = simulate_fill(FillConfig(eps_ac=0.9, n_out=300)).summary["t_cutoff"]
-        right = "With aftercooler" if a1 > a0 else "Without aftercooler"
-        st.markdown(f"{'✅ Correct' if q == right else '❌ Not quite'}. Model: ε = 0 → {a0:.1f} s, ε = 0.9 → {a1:.1f} s. "
-                    "Cooler air is denser, so more mass (and time) is needed to reach the same pressure, but that air keeps its "
-                    "pressure after cut-off.")
-    q2 = st.radio("Q2. A rigid sealed tank at 800 kPa and 150 °C cools to 25 °C. The final pressure is about…",
-                  ["800 kPa", "≈ 563 kPa", "≈ 133 kPa"], index=None)
-    if q2:
-        Pf = 800 * (298.15 / 423.15)
-        st.markdown(f"{'✅ Correct' if q2.startswith('≈ 563') else '❌ Not quite'}. Constant m and V: P₂/P₁ = T₂/T₁ ⇒ "
-                    f"P₂ = 800 × 298.15/423.15 = **{Pf:.0f} kPa** (absolute temperatures!).")
-    q3 = st.radio("Q3. Doubling the payload mass of a cruising aircraft multiplies the power required by about…",
-                  ["1.4", "2", "2.8"], index=None)
-    if q3:
-        st.markdown(f"{'✅ Correct' if q3 == '2.8' else '❌ Not quite'}. At the same C_L, V ∝ √W and D ∝ W, so P = DV ∝ W^1.5 = 2^1.5 ≈ 2.83. "
-                    "Investigation 6 checks this with the full model.")
-
+# aircraft-based lessons use the active aircraft when it is finished
+if garage.is_complete(ss.build):
+    try:
+        P_AC, AC_NAME = build_params(ss.build), garage.active(ss)["name"]
+    except ValueError:
+        P_AC, AC_NAME = build_params(DEFAULT_BUILD), "ADT Challenger (your design has an invalid payload)"
 else:
-    rows = [("SSSF", "Steady-state steady-flow: CV properties do not change with time; ṁ_in = ṁ_out."),
-            ("USUF / transient", "Uniform-state uniform-flow: CV state changes with time but is uniform at each instant."),
-            ("Control volume (CV)", "Region of space that mass can cross; open system."),
-            ("Control mass", "Fixed quantity of matter; closed system (e.g. sealed tank, battery as a lumped body)."),
-            ("Isentropic efficiency η_s", "Ideal (isentropic) work ÷ actual work for a compressor (Beyond AME 310)."),
-            ("Aftercooler effectiveness ε", "(T₂ − T₃)/(T₂ − T_coolant): fraction of the maximum possible cooling achieved."),
-            ("Choked flow", "Orifice flow that cannot increase further as downstream pressure falls (Mach 1 at the throat)."),
-            ("Exergy Φ / ψ", "Maximum useful work obtainable relative to the surroundings; Φ for a stored mass, ψ for a flowing stream."),
-            ("Lumped model", "Uniform temperature body: m c dT/dt = Q̇_gen − hA(T − T∞)."),
-            ("Time constant τ", "mc/hA: time to cover 63 % of the way to the steady temperature."),
-            ("Static margin", "Distance from the CG to the neutral point as a fraction of chord; positive = stable."),
-            ("SOC", "Battery state of charge (fraction of capacity remaining).")]
-    st.dataframe(pd.DataFrame(rows, columns=["Term", "Meaning"]), hide_index=True, width="stretch")
+    P_AC, AC_NAME = build_params(DEFAULT_BUILD), "ADT Challenger (your aircraft is not finished yet)"
+
+
+def b(text: str) -> str:
+    """**bold** -> <b>bold</b> for text placed inside HTML callouts (Markdown is not parsed there)."""
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+
+
+def _temp_color(T):
+    """0 degC blue -> 125 degC amber -> 250 degC red (same idea as Thermal Vision)."""
+    f = min(1.0, max(0.0, (T - 273.15) / 250.0))
+    a, b2, w = ((96, 165, 250), (245, 179, 53), f / 0.5) if f <= 0.5 else ((245, 179, 53), (239, 68, 68), (f - 0.5) / 0.5)
+    return "rgb({},{},{})".format(*(int(x + (y - x) * w) for x, y in zip(a, b2)))
+
+
+def flow_strip(stations):
+    """Horizontal picture of the flow path: coloured boxes by temperature, device boxes in between."""
+    parts = []
+    for i, (lab, T, sub) in enumerate(stations):
+        if T is None:
+            parts.append(f'<div class="at-fs-dev"><b>{lab}</b><span>{sub}</span></div>')
+        else:
+            parts.append(f'<div class="at-fs-st" style="background:{_temp_color(T)}"><b>{lab}</b>'
+                         f'<span class="t">{T - 273.15:.0f} °C</span><span>{sub}</span></div>')
+        if i < len(stations) - 1:
+            parts.append('<div class="at-fs-ar">➜</div>')
+    st.markdown(f'<div class="at-fs">{"".join(parts)}</div>', unsafe_allow_html=True)
+
+
+def kpis(items, prev):
+    cols = st.columns(len(items))
+    for c, (lab, val, unit, d) in zip(cols, items):
+        delta = ""
+        if prev and isinstance(val, (int, float)) and isinstance(prev.get(lab), (int, float)):
+            dv = val - prev[lab]
+            if abs(dv) >= 10 ** (-d) / 2:
+                delta = f'<div class="d">{"▲" if dv > 0 else "▼"} {num(abs(dv), d)} {unit}</div>'
+        vtxt = val if isinstance(val, str) else num(val, d)
+        c.markdown(f'<div class="at-kpi"><div class="l">{lab}</div><div class="v">{vtxt}<span class="u">{unit}</span></div>{delta}</div>',
+                   unsafe_allow_html=True)
+
+
+def stepper(stage):
+    cells = []
+    for i, nm in enumerate(STAGES):
+        cls = "done" if i < stage else ("cur" if i == stage else "")
+        cells.append(f'<div class="at-step {cls}"><span>{i + 1}</span>{nm}</div>')
+    st.markdown(f'<div class="at-steps">{"".join(cells)}</div>', unsafe_allow_html=True)
+
+
+def reset_lesson(lid):
+    L = BY_ID[lid]
+    ss.lesson_state[lid] = {"stage": 0, "pred": None}
+    for c in L.controls:
+        ss.pop(f"lc_{lid}_{c.key}", None)
+    for k in (f"lp_{lid}", f"lchoice_{lid}"):
+        ss.pop(k, None)
+
+
+def open_lesson(lid):
+    ss.lesson_cur = lid
+
+
+# ------------------------------------------------------------------------------------------------ lesson map
+cur = ss.get("lesson_cur")
+if cur not in BY_ID:
+    cur = None
+
+n_done = len(ss.lessons_done)
+if cur is None:
+    ui.page_header("Interactive Lessons", "Pick a lesson. In each one you predict, experiment with the real model, then "
+                   "take a short challenge.", icon="")
+    st.progress(n_done / len(LESSONS), text=f"{n_done} of {len(LESSONS)} lessons completed")
+    ui.callout("what", "How a lesson works",
+               "<b>1 Predict</b> what will happen · <b>2 Experiment</b> with switches and dials · <b>3 Observe</b> the result "
+               "· <b>4 Understand</b> why (with the math if you want it) · <b>5 Challenge</b> yourself. About 3 minutes each.")
+    for row in range(0, len(LESSONS), 3):
+        cols = st.columns(3)
+        for c, L in zip(cols, LESSONS[row:row + 3]):
+            i = LESSONS.index(L)
+            done = L.id in ss.lessons_done
+            with c:
+                with st.container(border=True, key=f"lescard_{L.id}"):
+                    st.markdown(f'<div class="at-les"><div class="n">LESSON {i + 1}{" · ✓ COMPLETED" if done else ""}</div>'
+                                f'<div class="t">{L.title}</div><div class="h">{L.hook}</div></div>', unsafe_allow_html=True)
+                    st.button("Review" if done else "Start", key=f"les_go_{L.id}", on_click=open_lesson, args=(L.id,),
+                              type="secondary" if done else "primary", width="stretch")
+    st.page_link(ss["_pages"]["learn_ref"], label="Course reference: the six-step method, worked course examples, glossary",
+                 icon=":material/menu_book:")
+    st.stop()
+
+# ------------------------------------------------------------------------------------------------ one lesson
+L = BY_ID[cur]
+idx = LESSONS.index(L)
+S = ss.lesson_state.setdefault(cur, {"stage": 0, "pred": None})
+
+top = st.columns([1.2, 3, 1.4])
+top[0].button("← All lessons", on_click=open_lesson, args=(None,), width="stretch")
+top[1].progress(n_done / len(LESSONS), text=f"Lesson {idx + 1} of {len(LESSONS)} · {n_done} completed")
+if idx + 1 < len(LESSONS):
+    top[2].button("Next lesson →", key="nx_top", on_click=open_lesson, args=(LESSONS[idx + 1].id,), width="stretch")
+
+ui.page_header(f"Lesson {idx + 1} · {L.title}", L.hook, icon="")
+st.markdown(badges(L.badge) + (f"&nbsp; Aircraft used: **{AC_NAME}**" if L.id in ("catapult", "i2r", "chain", "prop", "speed", "hotday") else ""),
+            unsafe_allow_html=True)
+stepper(S["stage"])
+
+# 1 PREDICT -------------------------------------------------------------------------------------
+st.markdown("#### 1 · Predict")
+if S["pred"] is None:
+    choice = st.radio(L.predict_q, L.predict_opts, index=None, key=f"lp_{cur}")
+    c1, c2, _ = st.columns([1.3, 1.3, 3])
+    if c1.button("Lock in my prediction", type="primary", disabled=choice is None, width="stretch"):
+        S["pred"], S["stage"] = L.predict_opts.index(choice), max(S["stage"], 1)
+        st.rerun()
+    if c2.button("Skip to the experiment", width="stretch"):
+        S["pred"], S["stage"] = -1, max(S["stage"], 1)
+        st.rerun()
+    st.stop()
+st.markdown(f"{L.predict_q}  \nYour prediction: **{L.predict_opts[S['pred']] if S['pred'] >= 0 else '(skipped)'}**")
+
+# 2 EXPERIMENT ----------------------------------------------------------------------------------
+st.markdown("#### 2 · Experiment")
+st.caption("Change a variable: every number below is recalculated by the AeroTherm engine.")
+v = {}
+ccols = st.columns(len(L.controls)) if len(L.controls) > 1 else [st.container()]
+for col, c in zip(ccols, L.controls):
+    key = f"lc_{cur}_{c.key}"
+    if key not in ss:
+        ss[key] = c.default
+    with col:
+        if c.kind == "slider":
+            v[c.key] = st.slider(c.label, min_value=float(c.lo), max_value=float(c.hi), step=float(c.step), key=key,
+                                 format=c.fmt or "%.2f", help=c.help)
+        elif c.kind == "toggle":
+            v[c.key] = st.toggle(c.label, key=key, help=c.help)
+        else:
+            v[c.key] = st.radio(c.label, c.options, key=key, horizontal=True, format_func=lambda n: f"{n}S" if isinstance(n, int) else str(n))
+r = L.run(v, P_AC)
+if r.get("strip"):
+    flow_strip(r["strip"])
+items = L.kpis(r, v)
+kpis(items, S.get("kp_prev") if S.get("kp_v") != v else None)
+S["kp_prev"] = {lab: val for lab, val, _, _ in items}
+S["kp_v"] = dict(v)
+if L.chart:
+    st.plotly_chart(L.chart(v, r, P_AC), config=pcfg(), width="stretch", key=f"lch_{cur}")
+if S["stage"] == 1:
+    if st.button("I've tried it: what did we observe? →", type="primary"):
+        S["stage"] = 2
+        st.rerun()
+    st.stop()
+
+# 3 OBSERVE -------------------------------------------------------------------------------------
+st.markdown("#### 3 · Observe")
+st.markdown(L.observe(r, v))
+ans = L.predict_answer(P_AC)
+if S["pred"] >= 0:
+    if S["pred"] == ans:
+        ui.callout("next", "Your prediction was right", f"{L.predict_opts[ans]}. {L.predict_fact(P_AC)}")
+    else:
+        ui.callout("warn", "Not quite", f"The model says: <b>{L.predict_opts[ans]}</b>. {L.predict_fact(P_AC)}")
+else:
+    ui.callout("what", "The answer to the prediction question", f"<b>{L.predict_opts[ans]}</b>. {L.predict_fact(P_AC)}")
+if S["stage"] == 2:
+    if st.button("Why does this happen? →", type="primary"):
+        S["stage"] = 3
+        st.rerun()
+    st.stop()
+
+# 4 UNDERSTAND ----------------------------------------------------------------------------------
+st.markdown("#### 4 · Understand")
+ui.callout("why", "Why", b(L.why))
+with st.expander("Show Me the Math (numbers from this experiment)", expanded=ui.math_on()):
+    for eq in L.math(r, v):
+        st.latex(eq)
+    st.caption("Notation: Borgnakke & Sonntag; Q > 0 into the system, W > 0 out of it. Air: R = 0.287, c_p = 1.004, "
+               "c_v = 0.717 kJ/kg·K, k = 1.40.")
+if S["stage"] == 3:
+    if st.button("Take the challenge →", type="primary"):
+        S["stage"] = 4
+        st.rerun()
+    st.stop()
+
+# 5 CHALLENGE -----------------------------------------------------------------------------------
+st.markdown("#### 5 · Challenge")
+ui.callout("what", "Your challenge", b(L.challenge(P_AC)) + ("<br>Use the controls in <b>2 · Experiment</b> above, then check."
+                                                          if L.check else ""))
+if L.choice:
+    opts, ans_fn, fact_fn = L.choice
+    pick = st.radio("Your answer", opts, index=None, key=f"lchoice_{cur}")
+    if st.button("Check my answer", type="primary", disabled=pick is None):
+        ok = opts.index(pick) == ans_fn(P_AC)
+        S["result"] = (ok, ("Correct. " if ok else f"Not quite: the model says {opts[ans_fn(P_AC)]}. ") +
+                       "Losses at full throttle: " + fact_fn(P_AC) + ".")
+else:
+    if st.button("Check my answer", type="primary"):
+        S["result"] = L.check(v, P_AC)
+if S.get("result"):
+    ok, msg = S["result"]
+    if ok:
+        if cur not in ss.lessons_done:
+            ss.lessons_done[cur] = time.time()
+        st.success("Challenge complete! " + msg)
+    else:
+        st.warning(msg)
+
+# actions -----------------------------------------------------------------------------------------
+st.divider()
+a1, a2, a3 = st.columns([1, 1, 2])
+a1.button("↺ Try again", on_click=reset_lesson, args=(cur,), width="stretch", help="Start this lesson again from the prediction.")
+if idx + 1 < len(LESSONS):
+    a2.button("Next lesson →", key="nx_bot", on_click=open_lesson, args=(LESSONS[idx + 1].id,), type="primary", width="stretch")
+else:
+    a2.button("Back to all lessons", key="nx_bot", on_click=open_lesson, args=(None,), type="primary", width="stretch")
+if L.link:
+    a3.page_link(ss["_pages"][L.link[0]], label=L.link[1], icon=":material/arrow_forward:")

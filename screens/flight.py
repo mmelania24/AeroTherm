@@ -106,13 +106,14 @@ if b1.button("↻ New flight (reset)", width="stretch"):
 b2.markdown("Keys: **W/S** throttle · **↑/↓** pitch · **←/→** roll · **A/D** rudder · **T** thermal · **H** help")
 
 st.session_state.setdefault("flight_seen", set())
+ss.tut_flight_open = True                                      # tutorial step: the player reached the flight simulator
 log = flight_sim(sid=sid, params=p, env=env, start=start, mission=mission, launch=launch,
                  settings=dict(invert=ss.settings.get("invert", False), assist=ss.settings.get("assist", True),
                                thermal_scale=ss.settings.get("thermal_scale", "fixed"),
                                t_min=ss.settings.get("t_min", 0), t_max=ss.settings.get("t_max", 120),
                                quality=st.query_params.get("quality", ss.settings.get("quality", "auto")),
                                show_fps=bool(st.query_params.get("fps", "")) or ss.settings.get("show_fps", False),
-                               dbg=st.query_params.get("dbg", "")),
+                               dbg=st.query_params.get("dbg", ""), ui_mode=ui.mode()),
                  geo=garage.geometry(ss.build, _act["livery"]), key="flight_main")
 
 # ---------------- authoritative replay + debrief record ----------------

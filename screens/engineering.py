@@ -28,9 +28,11 @@ ITEMS = [
     ("docs", "Engineering documents", "Model derivations, assumptions, validation report and the requirements checklist.",
      ":material/description:"),
     ("demo", "Professor demonstration", "A guided ten-step, five-minute tour with live calculations.", ":material/school:"),
+    ("learn_ref", "Course reference", "The six-step method, course worked examples reproduced by the engine, cheat-sheet checks "
+     "and the glossary.", ":material/menu_book:"),
 ]
-for row in (ITEMS[:4], ITEMS[4:]):
-    cols = st.columns(4)
+for row in (ITEMS[:3], ITEMS[3:6], ITEMS[6:]):
+    cols = st.columns(3)
     for c, (k, t, d, icon) in zip(cols, row):
         with c:
             with st.container(key=f"tile_eng_{k}"):

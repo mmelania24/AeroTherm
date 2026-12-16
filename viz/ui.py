@@ -203,7 +203,8 @@ def _skip(sid: str) -> None:
 PAGE_NAMES = {"home": "Main Menu", "campaign": "Campaign", "hangar": "Hangar", "flight": "Free Flight", "learn": "Lessons",
               "lab": "Experiment Lab", "garage": "My Aircraft", "engineering": "Engineering Center", "debrief": "Debrief",
               "settings": "Settings", "tunnel": "Wind Tunnel", "compare": "Comparison", "investigations": "Investigations",
-              "validation": "Validation", "demo": "Professor Demo", "docs": "Engineering Documents"}
+              "validation": "Validation", "demo": "Professor Demo", "docs": "Engineering Documents",
+              "learn_ref": "Course Reference"}
 
 HELP = {
     "home": "Pick where to go. New here? Start the tutorial: it walks you through building and flying your first aircraft.",
