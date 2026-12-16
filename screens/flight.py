@@ -83,7 +83,8 @@ if start.get("mode") == "catapult":
     lc = LaunchConfig(V_tank=tk["V"], P_tank=tk["P"], T_tank=tk["T"], m_aircraft=p["mass"], theta_deg=10.0)
     try:
         lr = simulate_launch(lc)
-        launch = dict(v=float(lr.v_launch), theta_deg=lc.theta_deg, rail_len=lc.stroke, t_stroke=float(lr.t_stroke))
+        launch = dict(v=float(lr.v_launch), theta_deg=lc.theta_deg, rail_len=lc.stroke, t_stroke=float(lr.t_stroke),
+                      P_tank=float(tk["P"]), T_tank=float(tk["T"]), V_tank=float(tk["V"]))   # tank kept for debrief re-runs
         st.info(f"Catapult armed from {tk.get('source', 'lab')} tank ({tk['P'] / 1e3:.0f} kPa, {tk['T'] - 273.15:.0f} °C): "
                 f"launch speed **{lr.v_launch:.1f} m/s** over {lc.stroke:.1f} m "
                 f"(sea-level stall speed ≈ {(2 * p['mass'] * 9.80665 / (1.225 * p['S'] * p['CLmax'])) ** 0.5:.1f} m/s). "
@@ -109,6 +110,7 @@ st.session_state.setdefault("flight_seen", set())
 ss.tut_flight_open = True                                      # tutorial step: the player reached the flight simulator
 log = flight_sim(sid=sid, params=p, env=env, start=start, mission=mission, launch=launch,
                  settings=dict(invert=ss.settings.get("invert", False), assist=ss.settings.get("assist", True),
+                               hints=ss.settings.get("hints", True),
                                thermal_scale=ss.settings.get("thermal_scale", "fixed"),
                                t_min=ss.settings.get("t_min", 0), t_max=ss.settings.get("t_max", 120),
                                quality=st.query_params.get("quality", ss.settings.get("quality", "auto")),

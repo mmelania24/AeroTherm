@@ -56,8 +56,17 @@ const CSS = `
 .at-legend{display:none}
 .at-legend .bar{height:12px;border-radius:3px;margin:4px 0}
 .at-legend .ticks{display:flex;justify-content:space-between;font-size:10px;color:#cfe}
-.at-info{position:absolute;left:10px;top:10px;width:330px;display:none;max-height:calc(100% - 400px);overflow:auto;z-index:2}
+.at-info{position:absolute;left:10px;top:10px;width:330px;display:none;max-height:calc(100% - 400px);overflow:auto;z-index:2;background:rgba(8,16,30,.97)!important}
 .at-info canvas{width:100%;height:70px;background:#07101d;border-radius:4px;margin-top:4px}
+.at-itabs{display:flex;gap:4px;margin-bottom:6px;align-items:center}
+.at-itabs button{flex:1;background:#0f2338;border:1px solid rgba(56,198,244,.3);color:#cfe9f7;border-radius:5px;padding:3px 4px;font-size:10.5px;cursor:pointer}
+.at-itabs button.on{background:#0f4a66;border-color:#38c6f4;color:#fff}
+.at-itabs .x{flex:0 0 22px;background:none;border:none;color:#9fb3c8;font-size:14px}
+.at-ex{font-size:12px;line-height:1.5;color:#d5e2ee}.at-ex p{margin:4px 0}
+.at-ex .st{font-weight:700;padding:3px 6px;border-radius:4px;display:inline-block;margin-bottom:3px}
+.at-ex .st.red{background:#5a1d12;color:#ffb3a0}.at-ex .st.amber{background:#4a3510;color:#ffd98a}.at-ex .st.ok{background:#0f3a2a;color:#9fe8bd}
+.at-bar{height:10px;border-radius:3px;margin:2px 0 6px 0}
+.at-cmp td{padding:1px 6px 1px 0;font-size:11px}.at-cmp tr.sel td{color:#fff;font-weight:700}
 .at-tag{position:absolute;left:0;top:0;font-size:11px;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.65);border:1px solid #555;
   pointer-events:none;white-space:nowrap;transform:translate(-50%,-120%)}
 .at-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
@@ -76,6 +85,11 @@ const CSS = `
 .at-fps{position:absolute;left:290px;right:320px;top:10px;display:none;font:10.5px/1.45 Menlo,monospace;color:#bfe9ff;text-align:center;
   background:rgba(5,10,20,.85);border:1px solid rgba(56,198,244,.35);border-radius:5px;padding:3px 8px;pointer-events:none}
 .at-root.fps-on .at-warn{top:64px}
+.at-coach{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:min(470px,calc(100% - 700px));min-width:300px;display:none;z-index:3;
+  background:rgba(6,14,28,.94);border:1px solid #ffd84a;border-radius:9px;padding:8px 30px 8px 12px;font-size:13.5px;line-height:1.45;color:#fff}
+.at-coach b{color:#ffd84a}.at-coach .x{position:absolute;right:6px;top:4px;cursor:pointer;color:#9fb3c8;font-size:15px}
+.at-coach .k{font-size:10px;letter-spacing:.12em;color:#ffd84a;font-weight:700}
+.at-root.fps-on .at-coach{top:64px}
 .at-focus{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);display:none;background:rgba(6,12,24,.92);border:1px solid #38c6f4;
   border-radius:8px;padding:10px 16px;font-size:14px;color:#fff;pointer-events:none}
 .at-scrub input{width:100%}
@@ -92,7 +106,7 @@ const HTML = `<div class="at-root" tabindex="0">
     <div style="font-size:10px;color:#9fb3c8;margin-top:3px" title="Lumped-parameter model: one average temperature per component, not a CFD or spatial field.">One average temperature per part (lumped model) ·
     <span style="color:#ffd84a">electrical</span> · <span style="color:#5dff9b">shaft</span> · <span style="color:#ff6a4a">heat out</span> · <span style="color:#6ec8ff">cooling air</span></div></div>
   </div>
-  <div class="at-panel at-info" data-k="info"><div data-k="infotext"></div><canvas data-k="spark"></canvas></div>
+  <div class="at-panel at-info" data-k="info"><div class="at-itabs" data-k="itabs"></div><div data-k="infotext"></div><canvas data-k="spark"></canvas></div>
   <div class="at-bottom"><canvas data-k="inst"></canvas></div>
   <div class="at-btns" data-k="btns"></div>
   <div class="at-lever" data-k="lever"><div class="slot"></div><div class="knob" data-k="lknob"></div><div class="lbl">THROTTLE</div></div>
@@ -102,6 +116,7 @@ const HTML = `<div class="at-root" tabindex="0">
   <div class="at-panel at-help" data-k="help"></div>
   <div class="at-center" data-k="center"></div>
   <div class="at-fps" data-k="fps"></div>
+  <div class="at-coach" data-k="coach"></div>
   <div class="at-focus" data-k="focus">Click the simulator to use the keyboard</div>
 </div>`;
 
@@ -339,6 +354,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
   const thermHist = { t: [], b: [], e: [], m: [] };
   function reset() {
     const st = START;
+    Object.assign(ENV, D.env);    // a restart restores the mission environment (e.g. the cooling failure of Mission 5)
     if (st.mode === "air") s = PHYS.newState(P, ENV, st.x || 0, st.z || 300, st.psi || 0, st.y || 120, st.V0 || 16, true);
     else s = PHYS.newState(P, ENV, st.x || 0, st.z || -10, st.psi || 0, null, 0, false);
     if (st.mode === "catapult") { s.th = ((D.launch && D.launch.theta_deg) || 10) * Math.PI / 180; }
@@ -349,6 +365,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
     thermHist.t = []; thermHist.b = []; thermHist.e = []; thermHist.m = [];
     lastLogged = null; startTime = performance.now(); snapPrev(); blendPose(1);
     $("center").innerHTML = ""; if ($("pause").style.display !== "none") $("pause").style.display = "none";
+    if (typeof coachSeen !== "undefined") { coachSeen = new Set(); coachCur = null; coachUntil = 0; groundIdle = 0; lastCoachT = 0; $("coach").style.display = "none"; }
     if (st.mode === "catapult") event("info", "On the catapult rail. Throttle up, then press SPACE to fire the launch valve.");
     else if (st.mode === "air") event("info", st.motor_failed ? "Motor failure at altitude! Glide to the landing zone." : "Airborne start.");
     else event("info", "On the runway. Throttle up (W or lever), pull back gently (DOWN arrow) at ~1.3x stall speed.");
@@ -467,7 +484,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
     const hot = hottest();
     el.innerHTML = `<div class="box"><h3>PAUSED</h3>
       <div class="sum">${fmt(s.t, 0)} s flown · ${fmt(s.dist / 1000, 2)} km · ${fmt(s.E_chem / 3600, 2)} Wh used · battery ${fmt(s.soc * 100, 0)} %<br>
-      Hottest part: ${hot.name} ${fmt(hot.T, 0)} °C (limit ${hot.lim} °C)</div>
+      Closest to its limit: ${hot.name} ${fmt(hot.T, 0)} °C (limit ${hot.lim} °C)</div>
       <button class="pri" data-a="resume">Resume (P / Esc)</button>
       <button data-a="restart">Restart this flight (R)</button>
       <button data-a="help">Controls (H)</button>
@@ -485,6 +502,71 @@ function startSim(THREE, host, sim, D, setStateValue) {
     else if (a === "end") { paused = false; showPause(); endFlight("User ended the flight"); }
     host.focus({ preventScroll: true });
   }, sig);
+  // Thermal Vision inspector views: Explain (plain language, from the live state) · Energy flow · History · Math
+  let inspTab = BEGIN ? "explain" : "math", flowOn = true;
+  const ITABS = [["explain", "Explain"], ["flow", "Energy flow"], ["hist", "History"], ["math", "Math"]];
+  function drawTabs() {
+    setHTML($("itabs"), ITABS.map(([k, l]) => `<button data-t="${k}" class="${inspTab === k ? "on" : ""}">${l}</button>`).join("") +
+      `<button class="x" data-t="close" title="Close">×</button>`);
+    const sp = inspTab === "hist" ? "block" : "none"; if ($("spark").style.display !== sp) $("spark").style.display = sp;
+  }
+  $("itabs").addEventListener("click", (e) => {
+    const t = e.target && e.target.dataset ? e.target.dataset.t : null; if (!t) return;
+    if (t === "close") { selected = null; $("info").style.display = "none"; }
+    else { inspTab = t; if (t === "flow" && !modes.thermal && !modes.xray) toggle("thermal"); drawTabs(); updatePanels(); }
+    host.focus({ preventScroll: true });
+  }, sig);
+  $("infotext").addEventListener("click", (e) => {
+    if (e.target && e.target.dataset && e.target.dataset.flow) { flowOn = !flowOn; updatePanels(); host.focus({ preventScroll: true }); }
+  }, sig);
+  function compInfo(k) {
+    return k === "battery" ? { name: "battery", T: s.Tb, T0: s.Tb0, Q: out.Q_batt, qo: out.qob, hA: out.hb, mc: P.mc_batt, lim: P.T_lim_b, hist: thermHist.b,
+        cause: `${fmt(out.I, 1)} A flows through the pack's ${fmt(P.Ns * P.R_cell / P.Np * 1000, 0)} mΩ internal resistance (I²R). Heat grows with the <b>square</b> of the current.` }
+      : k === "esc" ? { name: "ESC", T: s.Te, T0: s.Te0, Q: out.Q_esc, qo: out.qoe, hA: out.he, mc: P.mc_esc, lim: P.T_lim_e, hist: thermHist.e,
+        cause: `it switches ${fmt(out.P_t, 0)} W for the motor at ${fmt(100 * P.eta_esc, 0)} % efficiency: the other ${fmt(100 - 100 * P.eta_esc, 0)} % becomes heat.` }
+        : { name: "motor", T: s.Tm, T0: s.Tm0, Q: out.Q_mot, qo: out.qom, hA: out.hm, mc: P.mc_mot, lim: P.T_lim_m, hist: thermHist.m,
+          cause: `${fmt(100 - 100 * P.eta_m, 0)} % of the ${fmt(out.P_shaft / P.eta_m, 0)} W going into it is lost in its windings and bearings.` };
+  }
+  function explainHTML(k) {
+    const d = compInfo(k), TC = d.T - K0, Ta = out.T_amb - K0, net = d.Q - d.qo, Tss = Ta + d.Q / d.hA, tau = d.mc / d.hA;
+    const Vs = Math.sqrt(2 * P.mass * PHYS.G0 / (out.rho * P.S * P.CLmax));
+    let st, cls;
+    if (TC > d.lim) { st = `Over its ${d.lim} °C limit by ${fmt(TC - d.lim, 0)} K`; cls = "red"; }
+    else if (net > 0.02 && Tss > d.lim) { st = `Heating up: it will pass its ${d.lim} °C limit in about ${fmt(-tau * Math.log((Tss - d.lim) / (Tss - TC)), 0)} s if nothing changes`; cls = "amber"; }
+    else if (net > 0.02) { st = `Warming up: it will level off near ${fmt(Tss, 0)} °C, ${fmt(d.lim - Tss, 0)} K below its limit`; cls = "ok"; }
+    else if (net < -0.02) { st = `Cooling down towards ${fmt(Tss, 0)} °C`; cls = "ok"; }
+    else { st = `Steady at ${fmt(TC, 0)} °C: heat in ≈ heat out`; cls = TC > d.lim - 10 ? "amber" : "ok"; }
+    const lowV = !s.on_ground && out.V < 1.3 * Vs;
+    let tip = "";
+    if (cls !== "ok") tip = `<p><b>What you can do:</b> throttle back (the heat falls with power)${k === "motor" ? "" : ", fly faster for more cooling air"}, or fit a better cooling duct or a ${k === "battery" ? "higher-voltage pack" : "bigger " + (k === "esc" ? "ESC" : "motor")} in the Hangar.</p>`;
+    const rows = ["battery", "esc", "motor"].map((c) => { const q = compInfo(c); return `<tr class="${c === k ? "sel" : ""}"><td>${q.name[0].toUpperCase() + q.name.slice(1)}</td><td>${fmt(q.T - K0, 0)} °C</td><td>limit ${q.lim} °C</td><td>${fmt(q.lim - (q.T - K0), 0)} K margin</td></tr>`; }).join("");
+    return `<div class="at-title">${d.name.toUpperCase()} · Thermal Vision</div><div class="at-ex">
+      <span class="st ${cls}">${st}</span>
+      <p><b>Why it makes heat:</b> ${fmt(d.Q, 1)} W, because ${d.cause}</p>
+      <p><b>Why it loses heat:</b> it is ${fmt(TC - Ta, 1)} K hotter than the ${fmt(Ta, 0)} °C air, so convection carries away ${fmt(d.qo, 1)} W
+      (hA = ${fmt(d.hA, 2)} W/K${k === "motor" ? ", cooled by the propeller slipstream" : ", cooled by the air through the fuselage"}).${lowV ? " You are flying slowly, so there is little cooling air." : ""}</p>
+      ${tip}<table class="at-cmp">${rows}</table></div>`;
+  }
+  function flowHTML(k) {
+    const d = compInfo(k), net = d.Q - d.qo, mx = Math.max(d.Q, d.qo, Math.abs(net), 0.1);
+    const bar = (v, c) => `<div class="at-bar" style="width:${Math.max(2, 100 * Math.abs(v) / mx)}%;background:${c}"></div>`;
+    return `<div class="at-title">${d.name.toUpperCase()} · energy flow (first law)</div><div class="at-ex">
+      Heat generated inside: <b>${fmt(d.Q, 2)} W</b>${bar(d.Q, "#ffd84a")}
+      Heat carried away by the air: <b>${fmt(d.qo, 2)} W</b>${bar(d.qo, "#6ec8ff")}
+      ${net >= 0 ? "Stored (the part warms up)" : "Released from storage (the part cools)"}: <b>${fmt(Math.abs(net), 2)} W</b>${bar(net, net >= 0 ? "#ff6a4a" : "#5dff9b")}
+      <p>Generated − carried away = stored: ${fmt(d.Q, 2)} − ${fmt(d.qo, 2)} = ${fmt(net, 2)} W = m·c·dT/dt.</p>
+      <p>On the aircraft: <span style="color:#ffd84a">yellow</span> = electrical power, <span style="color:#5dff9b">green</span> = shaft power,
+      <span style="color:#ff6a4a">red</span> = heat leaving, <span style="color:#6ec8ff">blue</span> = cooling air.</p>
+      <button class="at-btn ${flowOn ? "on" : ""}" data-flow="1">Energy-flow particles: ${flowOn ? "ON" : "OFF"}</button></div>`;
+  }
+  function histHTML(k) {
+    const d = compInfo(k), a = d.hist, n = a.length;
+    if (n < 2) return `<div class="at-title">${d.name.toUpperCase()} · temperature history</div><div class="at-ex">Recording… (one point per 0.5 s)</div>`;
+    const span = thermHist.t[n - 1] - thermHist.t[0], rate = span > 0 ? (a[n - 1] - a[0]) / span * 60 : 0;
+    return `<div class="at-title">${d.name.toUpperCase()} · temperature history</div><div class="at-ex">
+      Over the last ${fmt(span, 0)} s: lowest ${fmt(Math.min(...a), 1)} °C, highest ${fmt(Math.max(...a), 1)} °C, now ${fmt(a[n - 1], 1)} °C
+      (${rate >= 0 ? "+" : ""}${fmt(rate, 2)} K/min on average). The dashed line is the ${d.lim} °C limit. The full history is in the Debrief.</div>`;
+  }
   function hottest() {   // the component closest to its temperature limit
     const c = [["Battery", s.Tb, P.T_lim_b], ["ESC", s.Te, P.T_lim_e], ["Motor", s.Tm, P.T_lim_m]].map(([n, T, l]) => ({ name: n, T: T - K0, lim: l }));
     return c.reduce((a, b) => (b.lim - b.T < a.lim - a.T ? b : a));
@@ -611,7 +693,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
     [1, (x, y, R) => gauge(x, y, R, out.tau * 100, 0, 100, "THROTTLE", "%", 0), 1, 1],
     [3, (x, y, R) => gauge(x, y, R, out.I, 0, P.I_esc_max * 1.25, "CURRENT", "A", 1, P.I_esc_max), 0, 1],
     [1, (x, y, R) => gauge(x, y, R, s.soc * 100, 0, 100, "BATTERY", "% charge", 0), 1, 1],
-    [1, (x, y, R) => { const h = hottest(); gauge(x, y, R, h.T, 0, h.lim + 20, "HOTTEST", h.name + " °C", 0, h.lim); }, 1, 0],
+    [1, (x, y, R) => { const h = hottest(); gauge(x, y, R, h.T, 0, h.lim + 20, "NEAR LIMIT", h.name + " °C", 0, h.lim); }, 1, 0],
     [2, (x, y, R) => gauge(x, y, R, s.Tb - K0, 0, 90, "BATT TEMP", "°C", 1, P.T_lim_b), 0, 1],
     [2, (x, y, R) => gauge(x, y, R, s.Tm - K0, 0, 150, "MOTOR TEMP", "°C", 1, P.T_lim_m), 0, 1],
     [2, (x, y, R) => gauge(x, y, R, s.Te - K0, 0, 130, "ESC TEMP", "°C", 1, P.T_lim_e), 0, 1],
@@ -643,7 +725,47 @@ function startSim(THREE, host, sim, D, setStateValue) {
     if (S.thermal_scale === "auto") { const T = [s.Tb, s.Te, s.Tm, out.T_amb].map(t => t - K0); return [Math.floor(Math.min(...T) - 2), Math.ceil(Math.max(...T) + 5)]; }
     return [S.t_min !== undefined ? S.t_min : 0, S.t_max !== undefined ? S.t_max : 120];
   }
+  // ------------------------------------------------------------------ flight coach: contextual hints, each shown at most once per flight
+  const COACH_ON = S.hints !== false;
+  let coachSeen = new Set(), coachCur = null, coachUntil = 0, groundIdle = 0, lastCoachT = 0, coachAt = 0, coachCond = null;
+  function bearingTo(x, z) {   // signed heading error to a point [rad], + = target is to the right
+    const want = Math.atan2(x - s.x, -(z - s.z)); let e = want - s.psi;
+    while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI; return e;
+  }
+  const COACH = [
+    ["throttle", () => s.on_ground && START.mode === "runway" && groundIdle > 3, "Push the throttle up: hold <b>W</b> or drag the lever on the right. The motor turns battery power into thrust."],
+    ["rotate", () => s.on_ground && !s.crashed && out.V > 1.25 * vsNow() && ctrl.elevator > -0.05, "Fast enough to fly (1.25 × stall speed). Pull back gently: hold the <b>DOWN arrow</b> to lift the nose."],
+    ["airborne", () => !s.on_ground && out.agl > 8 && ctrl.throttle > 0.85, "You're flying! Climbing at full throttle heats the ESC and motor. Ease back to about <b>60 %</b> once you are high enough (S key)."],
+    ["ring", () => !s.on_ground && out.agl > 10 && ringIdx < rings.length && Math.abs(bearingTo(rings[ringIdx].x, rings[ringIdx].z)) > 0.6,
+      () => `The next checkpoint ring is to your <b>${bearingTo(rings[ringIdx].x, rings[ringIdx].z) > 0 ? "right" : "left"}</b>. Bank with the <b>${bearingTo(rings[ringIdx].x, rings[ringIdx].z) > 0 ? "RIGHT" : "LEFT"} arrow</b>, then centre the stick to roll out.`],
+    ["slow", () => !s.on_ground && out.agl > 5 && out.V < 1.12 * vsNow() && !out.stalled, "Getting slow, close to the stall. <b>Lower the nose</b> (UP arrow) or add throttle: the wing needs speed to make lift."],
+    ["stall", () => !s.on_ground && out.stalled, "<b>Stall!</b> The wing has passed its critical angle. Push the nose down (UP arrow) to regain speed, then level off."],
+    ["thermal", () => [["Tb", P.T_lim_b], ["Te", P.T_lim_e], ["Tm", P.T_lim_m]].some(([k, l]) => s[k] - K0 > l - 15), "A part is within 15 °C of its limit. Press <b>T</b> for Thermal Vision and click the hot part to see why. Less throttle = less heat."],
+    ["coolfail", () => ENV.cooling_factor < 0.5 && ENV.cool_fail, "The cooling duct is blocked: convection has collapsed. Heat now mostly <b>stays</b> in the parts. Fly gently and keep the power low."],
+    ["land", () => M.zone && !s.on_ground && ringIdx >= rings.length && rings.length > 0, "All checkpoints done! Line up with the runway, <b>reduce throttle</b> to descend, and touch down gently inside the amber zone."],
+    ["glide", () => START.motor_failed && !s.on_ground && s.t > 2, "No motor: you are trading height for distance. Keep the speed near <b>best glide</b> (about 1.4 × stall) and turn towards the amber zone."],
+    ["battery", () => s.soc < 0.25 && !START.motor_failed && !s.on_ground, "Battery below 25 %. Head back and land while there is energy for the approach."],
+  ];
+  function vsNow() { return Math.sqrt(2 * P.mass * PHYS.G0 / (out.rho * P.S * P.CLmax)); }
+  function updateCoach() {
+    if (!COACH_ON || REPLAY || ended || paused) { if (coachCur && $("coach").style.display !== "none") $("coach").style.display = "none"; return; }
+    const now = s.t, dt = now - lastCoachT; lastCoachT = now;
+    groundIdle = (s.on_ground && ctrl.throttle < 0.05) ? groundIdle + Math.max(0, dt) : 0;
+    // a hint stays at least 3 s, and up to 8 s while its situation lasts; then the next relevant one may replace it
+    if (coachCur && (now < coachAt + 3 || (now < coachUntil && coachCond()))) return;
+    for (const [id, cond, text] of COACH) {
+      if (coachSeen.has(id) || !cond()) continue;
+      coachSeen.add(id); coachCur = id; coachUntil = now + 8; coachAt = now; coachCond = cond;
+      event("coach", (typeof text === "function" ? text() : text).replace(/<[^>]+>/g, ""));
+      setHTML($("coach"), `<div class="k">FLIGHT COACH</div>${typeof text === "function" ? text() : text}<span class="x" data-x="1">×</span>`);
+      $("coach").style.display = "block";
+      return;
+    }
+    if (coachCur && (now >= coachUntil || !coachCond())) { coachCur = null; $("coach").style.display = "none"; }
+  }
+  $("coach").addEventListener("click", (e) => { if (e.target && e.target.dataset && e.target.dataset.x) { coachUntil = 0; $("coach").style.display = "none"; host.focus({ preventScroll: true }); } }, sig);
   function updatePanels() {
+    updateCoach();
     const Vs = Math.sqrt(2 * P.mass * PHYS.G0 / (out.rho * P.S * P.CLmax));
     const etaTot = out.P_chem > 1 ? out.T * out.Vax / out.P_chem : 0;
     const rows = [["Airspeed V", fmt(out.V) + " m/s"], ["Stall speed (current ρ)", fmt(Vs) + " m/s"], ["Altitude AGL", fmt(out.agl) + " m"],
@@ -660,7 +782,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
       const hot = hottest();
       showRows = [["Speed", fmt(out.V) + " m/s"], ["Slowest safe speed (stall)", fmt(Vs) + " m/s"], ["Height above ground", fmt(out.agl, 0) + " m"],
         ["Battery left", fmt(s.soc * 100, 0) + " %"], ["Power from battery", fmt(out.P_chem, 0) + " W"],
-        ["Hottest part", `${hot.name} ${fmt(hot.T, 0)} °C / ${hot.lim} °C`], ["Energy used", fmt(s.E_chem / 3600, 2) + " Wh"],
+        ["Closest to its limit", `${hot.name} ${fmt(hot.T, 0)} °C / ${hot.lim} °C`], ["Energy used", fmt(s.E_chem / 3600, 2) + " Wh"],
         ["Sim time", fmt(s.t, 1) + " s" + (paused ? " PAUSED" : "")]];
     }
     setHTML($("live"), showRows.map(r => `<div class="at-row"><span>${r[0]}</span><span>${r[1]}</span></div>`).join("") +
@@ -701,12 +823,16 @@ function startSim(THREE, host, sim, D, setStateValue) {
     // inspector
     if (selected) {
       const k = selected;
+      drawTabs();
+      if (inspTab !== "math") {
+        setHTML($("infotext"), inspTab === "explain" ? explainHTML(k) : inspTab === "flow" ? flowHTML(k) : histHTML(k));
+      }
       const d = k === "battery" ? { T: s.Tb, T0: s.Tb0, Q: out.Q_batt, qo: out.qob, hA: out.hb, mc: P.mc_batt, lim: P.T_lim_b, why: "Q_gen = I² R_pack", sub: `I = ${fmt(out.I)} A, R_pack = ${fmt(P.Ns * P.R_cell / P.Np * 1000, 1)} mΩ` }
         : k === "esc" ? { T: s.Te, T0: s.Te0, Q: out.Q_esc, qo: out.qoe, hA: out.he, mc: P.mc_esc, lim: P.T_lim_e, why: "Q_gen = (1 − η_esc) P_t", sub: `η_esc = ${P.eta_esc}, P_t = ${fmt(out.P_t, 0)} W` }
           : { T: s.Tm, T0: s.Tm0, Q: out.Q_mot, qo: out.qom, hA: out.hm, mc: P.mc_mot, lim: P.T_lim_m, why: "Q_gen = (1 − η_m) P_in", sub: `η_m = ${P.eta_m}, P_in = ${fmt(out.P_shaft / P.eta_m, 0)} W` };
       const dTdt = (d.Q - d.qo) / d.mc;
       const name = { battery: "Battery pack", esc: "ESC", motor: "Motor" }[k];
-      setHTML($("infotext"), `<div class="at-title">${name} — lumped energy balance</div>
+      if (inspTab === "math") setHTML($("infotext"), `<div class="at-title">${name} — lumped energy balance</div>
         <div class="at-row"><span>Current T / initial T₀</span><span>${fmt(d.T - K0)} / ${fmt(d.T0 - K0)} °C</span></div>
         <div class="at-row"><span>ΔT</span><span>${fmt(d.T - d.T0)} K</span></div>
         <div class="at-row"><span>Heat generated Q_gen</span><span>${fmt(d.Q, 2)} W</span></div>
@@ -719,6 +845,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
         ⇒ dT/dt = <b style="color:#38c6f4">${fmt(dTdt * 60, 2)} K/min</b>; steady value T_ss = T∞ + Q_gen/hA = ${fmt(out.T_amb - K0 + d.Q / d.hA)} °C, τ = mc/hA = ${fmt(d.mc / d.hA, 0)} s<br>
         ${dTdt > 0.0005 ? "Temperature is RISING because heat is generated faster than convection removes it." : (dTdt < -0.0005 ? "Temperature is FALLING: convection removes more heat than is generated." : "Near steady state: generation ≈ rejection.")}</div>`);
       const sc = $("spark"), g = sc.getContext("2d"), scw = Math.max(1, sc.clientWidth);
+      if (inspTab === "hist") {
       if (sc.width !== scw) { sc.width = scw; sc.height = 70; } else g.clearRect(0, 0, sc.width, sc.height);
       const arr = k === "battery" ? thermHist.b : k === "esc" ? thermHist.e : thermHist.m;
       if (arr.length > 1) {
@@ -726,6 +853,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
         g.strokeStyle = "rgba(255,70,70,.7)"; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(0, Y(d.lim)); g.lineTo(sc.width, Y(d.lim)); g.stroke(); g.setLineDash([]);
         g.strokeStyle = "#38c6f4"; g.lineWidth = 2; g.beginPath(); arr.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))); g.stroke();
         g.fillStyle = "#9fb3c8"; g.font = "10px sans-serif"; g.fillText(`Temperature history (last ${fmt(thermHist.t[thermHist.t.length - 1] - thermHist.t[0], 0)} s) — dashed = limit`, 4, 11);
+      }
       }
     }
   }
@@ -772,7 +900,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
       } else setStyle(tg, "display", "none");
     }
     // energy-flow particles: speeds proportional to the modelled power / heat flow
-    const vis = ghost;
+    const vis = ghost && flowOn;
     const setFlow = (f, rate) => { f.pts.visible = vis && rate > 0.002; f.rate = rate; };
     setFlow(flowElec, Math.min(out.P_t / P.P_shaft_max, 1.5)); setFlow(flowShaft, Math.min(out.P_shaft / P.P_shaft_max, 1.5));
     setFlow(heatB, Math.min(Math.max(out.qob, 0) / 10, 1.5)); setFlow(heatE, Math.min(Math.max(out.qoe, 0) / 10, 1.5)); setFlow(heatM, Math.min(Math.max(out.qom, 0) / 20, 1.5));
@@ -904,6 +1032,10 @@ function startSim(THREE, host, sim, D, setStateValue) {
   showFps(diag.show);
   // test hook (used by the automated browser tests)
   host.__api = { state: () => s, out: () => out, ctrl: () => ctrl, end: endFlight, fire: fireCatapult, modes,
+    // test hook: where a component appears on screen (so a test can click it through the real picking code)
+    screenPos: (k) => { const v = comps[k].getWorldPosition(new THREE.Vector3()).project(camera), r = canvas.getBoundingClientRect();
+      return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; },
+    inspector: () => ({ selected, tab: inspTab, text: $("infotext").textContent }),
     diag: () => ({ fps: +diag.fps.toFixed(1), p95_ms: +diag.p95.toFixed(1), js_ms: +diag.cpu.toFixed(2), frames, quality: AUTO ? "auto" : QK,
       scale: renderScale, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries,
       textures: renderer.info.memory.textures, steps_per_s: +diag.steps.toFixed(1), dropped_s: +diag.dropped.toFixed(2), loops: loopCount() }) };

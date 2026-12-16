@@ -206,6 +206,61 @@ FLIGHT_MISSIONS["M7"]["start"]["y"] = float(height(450.0, 600.0) + 120.0)
 
 MISSION_ORDER = ["M1", "M2", "M3", "M4", "M5", "M6", "M7"]
 
+# Campaign storyline (fictional team; the engineering content of each mission is unchanged)
+STORY = {
+    "M1": ("Chapter 1", "Your aircraft is built. Before the team trusts it with anything, it has to fly a clean circuit and land "
+                        "in one piece. Everyone is watching from the hangar door."),
+    "M2": ("Chapter 2", "The catapult is the team's answer to short airstrips, but its air tank takes too long to charge. Tune "
+                        "the compressor rig in the Lab so the tank is ready in 45 seconds."),
+    "M3": ("Chapter 3", "Competition rules reward payload. The team wants to know how much your aircraft can really carry before "
+                        "the stall speed and the heat get out of hand."),
+    "M4": ("Chapter 4", "A rival team has challenged you to a slalom. Speed is easy. Speed without cooking the ESC is the hard part."),
+    "M5": ("Chapter 5", "Field trials at a high desert strip: thin, hot air and a dusty cooling duct. If anything is going to "
+                        "overheat, it will happen here."),
+    "M6": ("Chapter 6", "Someone forgot to charge the pack. You have 14 % and two laps to fly. Every watt counts."),
+    "M7": ("Chapter 7", "The motor has just quit at 120 m and it will not restart. Bring the aircraft home on its wings alone."),
+}
+
+
+def mission_map_svg(mid: str, w: int = 230, h: int = 170) -> str:
+    """Top-down map of a flight mission from its real geometry: runway, start, numbered rings, landing zone, route."""
+    M = FLIGHT_MISSIONS[mid]
+    pts = [(-9.0, 0.0), (9.0, -300.0), (M["start"]["x"], M["start"]["z"])]
+    pts += [(r["x"], r["z"]) for r in M["rings"]]
+    if M.get("zone"):
+        z = M["zone"]
+        pts += [(z["x"] - z["r"], z["z"] - z["r"]), (z["x"] + z["r"], z["z"] + z["r"])]
+    xs, zs = [a for a, _ in pts], [b for _, b in pts]
+    x0, x1, z0, z1 = min(xs) - 40, max(xs) + 40, min(zs) - 40, max(zs) + 40
+    sc = min(w / (x1 - x0), h / (z1 - z0))
+    ox, oy = (w - sc * (x1 - x0)) / 2, (h - sc * (z1 - z0)) / 2
+    X = lambda x: ox + (x - x0) * sc                       # east to the right
+    Y = lambda z: oy + (z - z0) * sc                       # north (negative z) up
+    el = [f'<rect x="{X(-9):.1f}" y="{Y(-300):.1f}" width="{18 * sc:.1f}" height="{300 * sc:.1f}" fill="#3a4250"/>']
+    if M.get("zone"):
+        z = M["zone"]
+        el.append(f'<circle cx="{X(z["x"]):.1f}" cy="{Y(z["z"]):.1f}" r="{z["r"] * sc:.1f}" fill="none" stroke="#ffb020" stroke-width="1.5" stroke-dasharray="3 2"/>')
+    route = [(M["start"]["x"], M["start"]["z"])] + [(r["x"], r["z"]) for r in M["rings"]]
+    if M.get("zone"):
+        route.append((M["zone"]["x"], M["zone"]["z"]))
+    el.append('<polyline fill="none" stroke="#9fb3c8" stroke-width="1" stroke-dasharray="4 3" points="'
+              + " ".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in route) + '"/>')
+    seen = {}
+    for i, r in enumerate(M["rings"]):
+        k = (round(r["x"]), round(r["z"]))
+        lab = str(i + 1) if k not in seen else f"{seen[k]}/{i + 1}"
+        seen.setdefault(k, str(i + 1))
+        el.append(f'<circle cx="{X(r["x"]):.1f}" cy="{Y(r["z"]):.1f}" r="7" fill="#0b1a2e" stroke="#38c6f4" stroke-width="1.6"/>'
+                  f'<text x="{X(r["x"]):.1f}" y="{Y(r["z"]) + 3.5:.1f}" font-size="{8 if "/" in lab else 9}" fill="#cfe9f7" '
+                  f'text-anchor="middle" font-family="sans-serif">{lab}</text>')
+    sx, sz, psi = M["start"]["x"], M["start"]["z"], M["start"].get("psi", 0.0)
+    import math as _m
+    tri = [(0, -8), (-5, 5), (5, 5)]
+    rot = [(X(sx) + a * _m.cos(psi) - b * _m.sin(psi), Y(sz) + a * _m.sin(psi) + b * _m.cos(psi)) for a, b in tri]
+    el.append('<polygon fill="#5dff9b" points="' + " ".join(f"{a:.1f},{b:.1f}" for a, b in rot) + '"/>')
+    return (f'<svg viewBox="0 0 {w} {h}" width="100%" style="background:#0a1628;border-radius:8px;border:1px solid #1c2a40">'
+            + "".join(el) + "</svg>")
+
 
 def mission_list():
     out = []

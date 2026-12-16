@@ -14,6 +14,8 @@ with c1:
     S["invert"] = st.toggle("Invert pitch (UP arrow = nose up)", S.get("invert", False),
                             help="Default is aircraft convention: pull back (DOWN arrow) = nose up.")
     S["assist"] = st.toggle("Beginner assist (auto-level wings when the stick is centred)", S.get("assist", True))
+    S["hints"] = st.toggle("Flight coach hints (short tips that react to what you are doing; each appears once per flight)",
+                           S.get("hints", True))
     st.markdown("#### Graphics")
     QOPT = {"auto": "Automatic", "performance": "Performance", "balanced": "Balanced", "high": "High"}
     q0 = {"low": "performance"}.get(S.get("quality", "auto"), S.get("quality", "auto"))
