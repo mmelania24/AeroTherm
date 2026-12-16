@@ -36,6 +36,7 @@ from .solver_guard import budgeted, SolverWorkLimit
 # Hard caps per fill (shared by all segments; see solver_guard.py). They stop only runaway cases.
 FILL_MAX_EVALS = 2_000_000
 FILL_MAX_SEGMENTS = 50
+FILL_ATOL = (1e-14, 1e-9)     # absolute tolerances: mass [kg], temperature [K]
 # Physical-validity floor: below this the external cooler has removed more energy than the gas holds and the
 # ideal-gas model is meaningless (air liquefies near 80 K). The run stops with a warning instead of reporting
 # negative temperatures and pressures.
@@ -215,7 +216,7 @@ def simulate_fill(cfg: FillConfig) -> FillResult:
         evs.append(ev_cold)
 
         sol = solve_ivp(budgeted(f, FILL_MAX_EVALS, "Tank fill", n_evals), (t, t_next), y, method=cfg.method, rtol=cfg.rtol,
-                        atol=[1e-14, 1e-9], dense_output=True, events=evs or None, max_step=max(dt_out, 1e-3))
+                        atol=list(FILL_ATOL), dense_output=True, events=evs or None, max_step=max(dt_out, 1e-3))
         if not sol.success:
             raise RuntimeError(f"ODE solver failed: {sol.message}")
         t_stop = sol.t[-1]

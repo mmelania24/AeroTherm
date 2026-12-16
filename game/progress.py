@@ -63,6 +63,8 @@ ACHIEVEMENTS = [
     ("designer", "Design Studio", "Keep three or more aircraft in My Aircraft.", lambda: len(ss.get("garage", [])) >= 3, ("paint", "Violet")),
     ("scholar", "Scholar", "Complete five interactive lessons.", lambda: len(ss.get("lessons_done", {})) >= 5, None),
     ("professor", "Thermo Professor", "Complete all fourteen interactive lessons.", lambda: len(ss.get("lessons_done", {})) >= 14, ("paint", "USC cardinal")),
+    ("lab_tech", "Lab Technician", "Complete three guided experiments in the Experiment Lab.",
+     lambda: len(ss.get("lab_exp_done", {})) >= 3, None),
 ]
 FREE_PAINTS = {"Arctic white", "Graphite", "Racing red", "Cyan", "Navy", "Black"}
 FREE_DECALS = {"none", "bolt", "cross", "chevron"}

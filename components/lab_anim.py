@@ -14,7 +14,8 @@ def _component(version: float = 0.0):   # version = source timestamp, so an edit
     return st.components.v2.component("aerotherm_lab_anim", js=_JS.read_text(), html="<div></div>")
 
 
-def lab_animation(res, cfg, sid: str, key: str = "lab_anim", dbg: str = ""):
+def lab_animation(res, cfg, sid: str, key: str = "lab_anim", dbg: str = "", hl: list | None = None, changed: str = ""):
+    """hl: rig components to highlight after a change (ids in lab.js HLBOX); changed: what the player changed."""
     d = res.data
     n = len(res.t)
     idx = np.unique(np.linspace(0, n - 1, min(n, 500)).astype(int))
@@ -23,6 +24,8 @@ def lab_animation(res, cfg, sid: str, key: str = "lab_anim", dbg: str = ""):
     for k in keys:
         series[k] = [float(x) for x in np.asarray(d[k])[idx]]
     # the compressor exit/line temperatures are meaningless while stopped: hold last running value for colour scale
-    data = dict(sid=sid, series=series, V=cfg.V_tank, T_amb=cfg.T_amb, T_in=cfg.T_in, P_in=cfg.P_in, dP_line=cfg.dP_line,
-                eps=cfg.eps_ac, T2_limit=cfg.T2_limit, P_gauge_max=cfg.P_cutoff or 0, dbg=dbg)
+    hl = list(hl or [])
+    data = dict(sid=f"{sid}|{','.join(hl)}|{changed}", series=series, V=cfg.V_tank, T_amb=cfg.T_amb, T_in=cfg.T_in, P_in=cfg.P_in,
+                dP_line=cfg.dP_line, eps=cfg.eps_ac, T2_limit=cfg.T2_limit, P_gauge_max=cfg.P_cutoff or 0,
+                P_rating=cfg.P_tank_limit, eta_motor=cfg.eta_motor, hl=hl, changed=changed, dbg=dbg)
     _component(_JS.stat().st_mtime)(data=data, key=key)

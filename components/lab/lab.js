@@ -24,6 +24,9 @@ const CSS = `
 .lab .info b.h{color:#38c6f4;letter-spacing:.08em;text-transform:uppercase;font-size:11px}
 .lab .info .eq{color:#ffd84a;font-family:Menlo,monospace;font-size:11.5px}
 .lab .x{float:right;cursor:pointer;color:#9fb3c8}
+.lab .hlr{animation:labhl .7s ease-in-out 10 alternate;opacity:.55}
+@keyframes labhl{from{opacity:1}to{opacity:.15}}
+.lab .hint{color:#9fb3c8;font-size:11.5px;margin-left:auto}
 `;
 export default function (component) {
   const { data, parentElement } = component;
@@ -48,13 +51,13 @@ function txt(parent, x, y, s, attrs = {}) { const t = el("text", Object.assign({
 function build(root, D) {
   root.innerHTML = "";
   const S = D.series, N = S.t.length, tEnd = S.t[N - 1];
-  const svg = el("svg", { viewBox: "0 0 1100 470" }, root);
+  const svg = el("svg", { viewBox: "0 0 1100 565" }, root);
   const defs = el("defs", {}, svg);
-  const mk = (id, col) => { const m = el("marker", { id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" }, defs); el("path", { d: "M0,0 L10,5 L0,10 z", fill: col }, m); };
+  const mk = (id, col) => { const m = el("marker", { id, viewBox: "0 0 10 10", refX: 6, refY: 5, markerWidth: 16, markerHeight: 16, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" }, defs); el("path", { d: "M0,0 L10,5 L0,10 z", fill: col }, m); };
   mk("ahot", "#ff6a4a"); mk("awork", "#5dff9b"); mk("aelec", "#ffd84a"); mk("amass", "#6ec8ff");
   const g = el("g", {}, svg);
   // background grid
-  for (let x = 0; x <= 1100; x += 50) el("line", { x1: x, y1: 0, x2: x, y2: 470, stroke: "rgba(56,198,244,.05)" }, g);
+  for (let x = 0; x <= 1100; x += 50) el("line", { x1: x, y1: 0, x2: x, y2: 465, stroke: "rgba(56,198,244,.05)" }, g);
   for (let y = 0; y <= 470; y += 50) el("line", { x1: 0, y1: y, x2: 1100, y2: y, stroke: "rgba(56,198,244,.05)" }, g);
   // ---------------- pipes
   const pipeY = 230;
@@ -72,9 +75,10 @@ function build(root, D) {
   const imp = el("g", {}, comp);
   for (let i = 0; i < 8; i++) el("path", { d: "M0,0 Q14,-10 36,-6", stroke: "#cfd8e3", "stroke-width": 4, fill: "none", transform: `rotate(${i * 45})` }, imp);
   el("circle", { r: 8, fill: "#cfd8e3" }, comp);
-  txt(g, 200, 300, "COMPRESSOR", { "text-anchor": "middle", fill: "#9fb3c8", "font-size": 11, "letter-spacing": ".1em" });
+  txt(g, 200, 172, "COMPRESSOR", { "text-anchor": "middle", fill: "#9fb3c8", "font-size": 11, "letter-spacing": ".1em" });
   // motor + electrical/shaft arrows
-  el("rect", { x: 175, y: 330, width: 50, height: 30, rx: 5, fill: "#2c3a4d", stroke: "#8a9bb0" }, g); txt(g, 200, 350, "M", { "text-anchor": "middle", "font-weight": 700 });
+  const moG = el("g", { cursor: "pointer" }, g);
+  el("rect", { x: 175, y: 330, width: 50, height: 30, rx: 5, fill: "#2c3a4d", stroke: "#8a9bb0" }, moG); txt(moG, 200, 350, "M", { "text-anchor": "middle", "font-weight": 700 });
   const elecArrow = el("line", { x1: 120, y1: 345, x2: 172, y2: 345, stroke: "#ffd84a", "stroke-width": 4, "marker-end": "url(#aelec)" }, g);
   const shaftArrow = el("line", { x1: 200, y1: 328, x2: 200, y2: 282, stroke: "#5dff9b", "stroke-width": 4, "marker-end": "url(#awork)" }, g);
   const tElec = txt(g, 40, 370, "", { fill: "#ffd84a", "font-size": 12 });
@@ -84,8 +88,8 @@ function build(root, D) {
   const acBody = el("rect", { x: 395, y: pipeY - 45, width: 130, height: 90, rx: 8, fill: "#3b4656", stroke: "#8a9bb0", "stroke-width": 3 }, acG);
   for (let i = 0; i < 9; i++) el("rect", { x: 405 + i * 13, y: pipeY - 62, width: 5, height: 124, fill: "#6d7d91" }, acG);
   txt(g, 460, 300, "AFTERCOOLER", { "text-anchor": "middle", fill: "#9fb3c8", "font-size": 11, "letter-spacing": ".1em" });
-  const acHeat = [0, 1, 2].map(i => el("line", { x1: 430 + i * 30, y1: pipeY - 70, x2: 430 + i * 30, y2: pipeY - 115, stroke: "#ff6a4a", "stroke-width": 4, "marker-end": "url(#ahot)" }, g));
-  const tAc = txt(g, 395, 112, "", { fill: "#ff9b80", "font-size": 12 });
+  const acHeat = [0, 1, 2].map(i => el("line", { x1: 472 + i * 24, y1: pipeY - 70, x2: 472 + i * 24, y2: pipeY - 115, stroke: "#ff6a4a", "stroke-width": 4, "marker-end": "url(#ahot)" }, g));
+  const tAc = txt(g, 496, 86, "", { fill: "#ff9b80", "font-size": 12, "text-anchor": "middle" });
   // check valve
   el("path", { d: `M600,${pipeY - 14} L620,${pipeY} L600,${pipeY + 14} z`, fill: "#8a9bb0" }, g); el("line", { x1: 622, y1: pipeY - 14, x2: 622, y2: pipeY + 14, stroke: "#8a9bb0", "stroke-width": 3 }, g);
   // ---------------- tank
@@ -94,23 +98,61 @@ function build(root, D) {
   const tankFill = el("rect", { x: 706, y: 101, width: 118, height: 258, rx: 55, fill: "#2b6aa3", opacity: .8 }, tkG);
   txt(g, 765, 385, "STORAGE TANK", { "text-anchor": "middle", fill: "#9fb3c8", "font-size": 11, "letter-spacing": ".1em" });
   // pressure gauge
-  const gauge = el("g", { transform: "translate(765,75)" }, g);
+  const gauge = el("g", { transform: "translate(838,88)" }, g);
   el("circle", { r: 34, fill: "#0b1526", stroke: "#8a9bb0", "stroke-width": 3 }, gauge);
   for (let i = 0; i <= 10; i++) { const a = (-225 + i * 27) * Math.PI / 180; el("line", { x1: 26 * Math.cos(a), y1: 26 * Math.sin(a), x2: 31 * Math.cos(a), y2: 31 * Math.sin(a), stroke: "#9fb3c8" }, gauge); }
   const needle = el("line", { x1: 0, y1: 0, x2: 0, y2: -26, stroke: "#38c6f4", "stroke-width": 3 }, gauge);
   const tGauge = txt(gauge, 0, 18, "", { "text-anchor": "middle", "font-size": 10, fill: "#fff" });
-  const tankHeat = [0, 1, 2].map(i => el("line", { x1: 836, y1: 160 + i * 70, x2: 880, y2: 160 + i * 70, stroke: "#ff6a4a", "stroke-width": 4, "marker-end": "url(#ahot)" }, g));
-  const tWall = txt(g, 838, 380, "", { fill: "#ff9b80", "font-size": 12 });
+  const tankHeat = [0, 1].map(i => el("line", { x1: 836, y1: 150 + i * 180, x2: 880, y2: 150 + i * 180, stroke: "#ff6a4a", "stroke-width": 4, "marker-end": "url(#ahot)" }, g));
+  const tWall = txt(g, 842, 362, "", { fill: "#ff9b80", "font-size": 12 });
   const tTank = [txt(g, 712, 200, "", { "font-size": 13, "font-weight": 700 }), txt(g, 712, 220, "", { "font-size": 12 }), txt(g, 712, 240, "", { "font-size": 12 }), txt(g, 712, 260, "", { "font-size": 12 }), txt(g, 712, 280, "", { "font-size": 12 })];
   // vent / launch valve
-  const vent = el("g", { transform: `translate(910,${pipeY})` }, g);
+  const vent = el("g", { transform: `translate(910,${pipeY})`, cursor: "pointer" }, g);
+  el("rect", { x: -24, y: -32, width: 48, height: 52, fill: "transparent" }, vent);
   el("path", { d: "M-16,-14 L0,0 L-16,14 z M16,-14 L0,0 L16,14 z", fill: "#8a9bb0" }, vent);
   const ventStem = el("line", { x1: 0, y1: 0, x2: 0, y2: -28, stroke: "#8a9bb0", "stroke-width": 3 }, vent);
-  txt(g, 910, 290, "LAUNCH / VENT VALVE", { "text-anchor": "middle", fill: "#9fb3c8", "font-size": 11, "letter-spacing": ".08em" });
-  const tVent = txt(g, 860, 320, "", { fill: "#6ec8ff", "font-size": 12 });
+  txt(g, 965, 292, "LAUNCH / VENT VALVE", { "text-anchor": "middle", fill: "#9fb3c8", "font-size": 11, "letter-spacing": ".08em" });
+  const tVent = txt(g, 965, 272, "", { fill: "#6ec8ff", "font-size": 12, "text-anchor": "middle" });
   // stream state labels
   const tS1 = txt(g, 35, 205, "", { fill: "#6ec8ff", "font-size": 12 }), tS2 = txt(g, 262, 205, "", { fill: "#6ec8ff", "font-size": 12 }), tS3 = txt(g, 540, 205, "", { fill: "#6ec8ff", "font-size": 12 });
   txt(g, 35, 190, "① inlet", { fill: "#9fb3c8", "font-size": 11 }); txt(g, 262, 190, "② comp. exit", { fill: "#9fb3c8", "font-size": 11 }); txt(g, 540, 190, "③ line", { fill: "#9fb3c8", "font-size": 11 });
+  // ---------------- instrument panel (dial gauges + status lamps), values from the solver series
+  el("rect", { x: 8, y: 468, width: 1084, height: 92, rx: 10, fill: "#0a1424", stroke: "rgba(56,198,244,.35)" }, g);
+  const arcPath = (r, f0, f1) => { const a0 = (-225 + 270 * f0) * Math.PI / 180, a1 = (-225 + 270 * f1) * Math.PI / 180;
+    return `M${r * Math.cos(a0)},${r * Math.sin(a0)} A${r},${r} 0 ${(f1 - f0) * 270 > 180 ? 1 : 0} 1 ${r * Math.cos(a1)},${r * Math.sin(a1)}`; };
+  function dial(cx, title, lo, hi, red, mark) {
+    const G = el("g", { transform: `translate(${cx},514)` }, g);
+    el("circle", { r: 34, fill: "#07101d", stroke: "#8a9bb0", "stroke-width": 2.5 }, G);
+    el("path", { d: arcPath(28, 0, 1), stroke: "#3b4a5e", "stroke-width": 5, fill: "none" }, G);
+    if (red !== null && red < hi) el("path", { d: arcPath(28, Math.max(0, (red - lo) / (hi - lo)), 1), stroke: "#ff4d4d", "stroke-width": 5, fill: "none" }, G);
+    if (mark !== null && mark > lo && mark < hi) { const a = (-225 + 270 * (mark - lo) / (hi - lo)) * Math.PI / 180;
+      el("line", { x1: 22 * Math.cos(a), y1: 22 * Math.sin(a), x2: 33 * Math.cos(a), y2: 33 * Math.sin(a), stroke: "#ffb020", "stroke-width": 3 }, G); }
+    for (let i = 0; i <= 10; i++) { const a = (-225 + i * 27) * Math.PI / 180; el("line", { x1: 22 * Math.cos(a), y1: 22 * Math.sin(a), x2: 25 * Math.cos(a), y2: 25 * Math.sin(a), stroke: "#9fb3c8" }, G); }
+    const nd = el("line", { x1: 0, y1: 0, x2: 0, y2: -26, stroke: "#38c6f4", "stroke-width": 3, "stroke-linecap": "round" }, G);
+    el("circle", { r: 4, fill: "#cfd8e3" }, G);
+    txt(g, cx + 44, 500, title, { fill: "#9fb3c8", "font-size": 10.5, "letter-spacing": ".08em" });
+    const val = txt(g, cx + 44, 522, "", { "font-size": 16, "font-weight": 700, fill: "#fff" });
+    const sub = txt(g, cx + 44, 539, "", { "font-size": 10.5, fill: "#9fb3c8" });
+    return { set(v, txtv, subv, warn) { const f = Math.min(1, Math.max(0, (v - lo) / (hi - lo))); nd.setAttribute("transform", `rotate(${-225 + 270 * f + 90})`);
+      nd.setAttribute("stroke", warn ? "#ff4d4d" : "#38c6f4"); val.textContent = txtv; sub.textContent = subv; val.setAttribute("fill", warn ? "#ff6a4a" : "#fff"); } };
+  }
+  const T2hi = Math.max(...S.T2, D.T2_limit) - K0 + 20, T2lo = Math.min(D.T_in - K0, 0);
+  const Prt = D.P_rating || 1.2e6, Phi_ = Math.max(Prt, ...S.P) * 1.08;
+  const Tt_lo = Math.min(...S.T) - K0 - 5, Tt_hi = Math.max(...S.T) - K0 + 5;
+  const gPow = dial(48, "MOTOR POWER", 0, Math.max(...S.W_elec, 1) * 1.1, null, null);
+  const gT2 = dial(250, "COMP. EXIT T₂", T2lo, T2hi, D.T2_limit - K0, null);
+  const gP = dial(452, "TANK PRESSURE", 0, Phi_ / 1000, Prt / 1000, D.P_gauge_max ? D.P_gauge_max / 1000 : null);
+  const gT = dial(654, "TANK TEMPERATURE", Tt_lo, Tt_hi, null, null);
+  const lamp = (x, y, label) => { const c = el("circle", { cx: x, cy: y, r: 7, fill: "#22303f", stroke: "#4b5d73" }, g); txt(g, x + 14, y + 4, label, { "font-size": 11, fill: "#9fb3c8" }); return c; };
+  const lRun = lamp(842, 496, "COMPRESSOR RUNNING"), lSw = lamp(842, 528, D.P_gauge_max ? `SWITCH ARMED ${f1(D.P_gauge_max / 1000, 0)} kPa` : "PRESSURE SWITCH OFF");
+  const lVent = lamp(1002, 496, "VALVE OPEN"), lOver = lamp(1002, 528, "OVER LIMIT");
+  lSw.setAttribute("fill", D.P_gauge_max ? "#38c6f4" : "#22303f");
+  // ---------------- "what changed" highlight: the components the last change acts on
+  const HLBOX = { inlet: [22, 178, 138, 72], motor: [163, 318, 74, 54], comp: [143, 168, 114, 142], ac: [383, 150, 154, 162],
+    tank: [690, 48, 186, 348], vent: [884, 200, 52, 56] };
+  (D.hl || []).forEach(k => { const b = HLBOX[k]; if (!b) return;
+    el("rect", { x: b[0], y: b[1], width: b[2], height: b[3], rx: 12, fill: "none", stroke: "#ffd84a", "stroke-width": 3.5, class: "hlr" }, g); });
+  if (D.changed) txt(g, 550, 24, `CHANGED: ${D.changed}`, { "text-anchor": "middle", fill: "#ffd84a", "font-size": 13, "font-weight": 700, "letter-spacing": ".06em" });
   // particles
   const parts = [];
   const lanes = [[30, 150], [250, 390], [530, 690]];
@@ -130,9 +172,11 @@ function build(root, D) {
   const scrub = document.createElement("input"); scrub.type = "range"; scrub.min = 0; scrub.max = 1000; scrub.value = 0; bar.appendChild(scrub);
   scrub.oninput = () => { t = +scrub.value / 1000 * tEnd; playing = false; bPlay.textContent = "Play"; };
   const clock = document.createElement("span"); clock.className = "clock"; bar.appendChild(clock);
+  const hint = document.createElement("span"); hint.className = "hint"; hint.textContent = "Click the motor, compressor, aftercooler, tank or valve to inspect it"; bar.appendChild(hint);
   const info = document.createElement("div"); info.className = "info"; root.appendChild(info);
   let selected = null;
   comp.onclick = () => { selected = "comp"; }; acG.onclick = () => { selected = "ac"; }; tkG.onclick = () => { selected = "tank"; };
+  moG.onclick = () => { selected = "motor"; }; vent.onclick = () => { selected = "vent"; };
   // ---------------- interpolation
   function at(k, tt) {
     const T = S.t; let lo = 0, hi = N - 1;
@@ -189,8 +233,16 @@ function build(root, D) {
     tTank[3].textContent = `U = ${f1(U / 1000, 2)} kJ`; tTank[4].textContent = `Φ = ${f1(Phi / 1000, 2)} kJ`;
     for (const tt of tTank) tt.setAttribute("fill", thermal ? "#ffffff" : "#dfe9f3");
     status.textContent = `${on ? "COMPRESSOR RUNNING" : "COMPRESSOR STOPPED"}   ·   pressure ratio r = ${f1(r, 2)}   ·   dm/dt = ${f1((mi - me) * 1000, 3)} g/s   ·   ` +
-      (T2 > D.T2_limit ? "⚠ DISCHARGE TEMPERATURE OVER LIMIT" : `discharge temperature margin ${f1(D.T2_limit - T2, 0)} K`) + (thermal ? `   ·   Thermal scale ${f1(Tmin, 0)}–${f1(Tmax, 0)} °C` : "");
+      (!on ? "" : T2 > D.T2_limit ? "⚠ DISCHARGE TEMPERATURE OVER LIMIT" : `discharge temperature margin ${f1(D.T2_limit - T2, 0)} K`) + (thermal ? `   ·   Thermal scale ${f1(Tmin, 0)}–${f1(Tmax, 0)} °C` : "");
     status.setAttribute("fill", T2 > D.T2_limit && on ? "#ff6a4a" : "#9fb3c8");
+    // instrument panel
+    gPow.set(on ? W : 0, on ? `${f1(W, 0)} W` : "0 W", on ? `shaft ${f1(-Wc, 0)} W` : "motor off", false);
+    gT2.set(on ? T2 - K0 : D.T_in - K0, on ? `${f1(T2 - K0, 0)} °C` : "—", `limit ${f1(D.T2_limit - K0, 0)} °C`, on && T2 > D.T2_limit);
+    gP.set(P / 1000, `${f1(P / 1000, 0)} kPa`, `rating ${f1(Prt / 1000, 0)} kPa`, P > Prt);
+    gT.set(T - K0, `${f1(T - K0, 1)} °C`, `air around ${f1(D.T_amb - K0, 0)} °C`, false);
+    lRun.setAttribute("fill", on ? "#5dff9b" : "#22303f");
+    lVent.setAttribute("fill", me > 1e-12 ? "#6ec8ff" : "#22303f");
+    lOver.setAttribute("fill", (on && T2 > D.T2_limit) || P > Prt ? "#ff4d4d" : "#22303f");
     // inspector
     if (selected) {
       info.style.display = "block";
@@ -201,6 +253,12 @@ function build(root, D) {
         <i>Why it heats:</i> compression work is added to the gas's enthalpy; with irreversibility (η_s < 1) even more work becomes internal energy.`;
       if (selected === "ac") h += `<b class="h">Aftercooler — SSSF control volume</b><br><span class="eq">Q̇ = ṁ C_p (T_3 − T_2)</span>, Ẇ = 0<br>= ${f1(mi * 1000, 3)}e-3 × 1004 × (${f1(T3, 1)} − ${f1(T2, 1)}) = <b>${f1(Qac, 1)} W</b><br>
         <span class="eq">T_3 = T_2 − ε (T_2 − T_amb)</span>, ε = ${D.eps}<br><i>Why:</i> cooling the air before it enters the tank lowers the energy stored as internal energy, so less pressure is lost later as the tank cools.`;
+      if (selected === "motor") h += `<b class="h">Drive motor</b><br>Electrical power in: <b>${f1(W, 0)} W</b><br>Shaft power to the compressor: ${f1(-Wc, 0)} W<br>
+        <span class="eq">Ẇ_elec = |Ẇ_c| / η_motor</span>, η_motor = ${f1(D.eta_motor, 2)}<br>Lost as heat in the motor: ${f1(W + Wc, 0)} W<br>
+        <i>Why:</i> no motor is perfect; the difference between electrical input and shaft output warms the motor.`;
+      if (selected === "vent") h += `<b class="h">Launch / vent valve — orifice (nozzle CV)</b><br>${me > 1e-12 ? `Open: ṁ_e = <b>${f1(me * 1000, 2)} g/s</b> leaving the tank` : "Closed: no flow"}<br>
+        <span class="eq">h_i = h_e + V_e²/2</span>, choked when P_amb/P ≤ 0.528<br>Tank pressure now ${f1(P / 1000, 0)} kPa<br>
+        <i>Why it matters:</i> this valve feeds the catapult. Air that leaves takes its stored exergy with it.`;
       if (selected === "tank") h += `<b class="h">Tank — transient (USUF) control volume</b><br><span class="eq">dm/dt = ṁ_i − ṁ_e</span> = ${f1((mi - me) * 1000, 3)} g/s<br>
         <span class="eq">dU/dt = Q̇ − Ẇ + ṁ_i h_i − ṁ_e h_e</span>, Ẇ = 0 (rigid)<br>= ${f1(Qw, 2)} + ${f1(mi * 1004 * T3, 1)} − ${f1(me * 1004 * T, 1)} = <b>${f1(Qw + mi * 1004 * T3 - me * 1004 * T, 1)} W</b><br>
         <span class="eq">P = m R T / V</span> = ${f1(m * 1000, 2)}e-3 × 287 × ${f1(T, 1)} / ${D.V} = <b>${f1(P / 1000, 1)} kPa</b><br>
