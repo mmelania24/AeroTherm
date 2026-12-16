@@ -4,7 +4,8 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from investigations.studies import META, RUNNERS
+from investigations.studies import META
+from viz import cached
 from viz.format import badges
 from viz.plots import line, config as pcfg
 
@@ -14,9 +15,7 @@ st.markdown(badges("sssf", "trans", "course") + "&nbsp; Each study follows the e
             unsafe_allow_html=True)
 
 
-@st.cache_data(show_spinner="Running the parameter study on the engine…")
-def run(k):
-    return RUNNERS[k]()
+run = cached.investigation       # shared with the Professor Demo (one run per study per server)
 
 
 PLOTS = {
@@ -37,7 +36,7 @@ LIMITS = {
     8: "Quasi-steady climb at constant speed (1.3 V_stall); temperatures from the exact solution of the lumped ODE at constant Q̇.",
 }
 
-k = st.radio("Investigation", list(META), format_func=lambda i: META[i]["title"], horizontal=False)
+k = st.radio("Investigation", list(META), format_func=lambda i: META[i]["title"], horizontal=False, key="inv_pick")
 M = META[k]
 c1, c2 = st.columns([1.2, 1])
 with c1:

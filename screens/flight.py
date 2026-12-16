@@ -57,7 +57,7 @@ if mid == "FREE":
         elev = f2.slider("Field elevation [m]", 0, 3000, 0, 50)
         cf = f3.slider("Cooling effectiveness [%]", 5, 100, 100, 5) / 100
         soc0 = f4.slider("Initial state of charge [%]", 5, 100, 100, 5) / 100
-        start_mode = f5.radio("Start", ["runway", "catapult", "air"], horizontal=False,
+        start_mode = f5.radio("Start", ["runway", "catapult", "air"], horizontal=False, key="ff_start",
                               help="Catapult uses the tank you charged in the Thermodynamics Lab.")
     env = dict(dT=float(dT), elev=float(elev), cooling_factor=float(cf), soc0=float(soc0))
     start = {"runway": dict(mode="runway", x=0.0, z=-10.0, psi=0.0),

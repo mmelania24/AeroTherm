@@ -1,12 +1,11 @@
 """ENGINEERING VALIDATION: analytical solutions, course worked examples, conservation, convergence, limiting cases."""
 from __future__ import annotations
 
-import time
 
 import pandas as pd
 import streamlit as st
 
-from engine.validation import run_all
+from viz import cached
 from viz.format import badges
 
 st.markdown("## Engineering Validation")
@@ -15,11 +14,7 @@ st.markdown(badges("course", "trans", "sssf") + "&nbsp; Every check below is exe
             "the 1976 U.S. Standard Atmosphere, or independent numerical methods.", unsafe_allow_html=True)
 
 
-@st.cache_data(show_spinner="Running the validation suite…")
-def _run():
-    t0 = time.perf_counter()
-    rows = run_all()
-    return rows, time.perf_counter() - t0
+_run = cached.validation         # shared with the Professor Demo (one run per server)
 
 
 rows, dt = _run()

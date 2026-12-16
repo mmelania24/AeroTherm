@@ -12,6 +12,9 @@ one expensive validation process at a time; preserve physics + assignment requir
 | `phase1-checkpoint` (170069f) | Phase 1 complete, after the memory-incident fixes (105 tests, 51/51 validation) |
 | `p1-performance` (3fe01a7) | P1 performance fixes (zombie loops, presets, batching, diagnostics) |
 | `p2-p4-shell-hangar` | P2 menu/navigation shell, P3 modes, P4 hangar builder + garage, P5 tutorial engine, P12 progression, shared 3D model |
+| `p7-lessons` (036d597) | P7 14 interactive lessons, flight pause menu (Esc/P), Beginner HUD, tutorial flight/debrief hooks |
+| `p8-p11` (134253e) | P8 Thermal Vision explanations, P9 campaign storyline + flight coach, P11 debrief summary + change-one-decision re-run |
+| `p10-lab` (d6dcbc9) | P10 Experiment Lab: control console, what-changed explanations, guided experiments, Engineering Details |
 
 Restore: `git checkout phase1-checkpoint -- <path>` (single file) or `git stash && git checkout phase1-checkpoint`.
 
@@ -131,26 +134,76 @@ user's real numbers.
   model at 1440×900 @2×: 60 fps, p95 16.8 ms, JS 0.64 ms/frame (Automatic) / 0.83 ms (High), 56 draw calls
   (62 in Thermal), browser-vs-Python replay difference 2.6e-7; screenshots of chase/orbit/inspection cameras checked.
 
-## P5 — tutorial engine (engine done; flight/debrief hooks pending)
+## P5 — tutorial engine (done; flight and debrief hooks added with P7/P11)
 - `viz/ui.py` TUTORIAL: ten steps checked against real session state, banner on every page (Go to, Skip step, Hide),
   Replay from Help. Skipping a build step fills in default parts; skipping the flight step never invents a flight.
-- Pending: `ss.tut_flight_open` (flight page), `ss.tut_debrief_seen` (debrief page).
+- Hooks: `ss.tut_flight_open` set by screens/flight.py; `ss.tut_debrief_seen` set by screens/debrief.py.
 
 ## P12 — progression (done, verified by AppTest)
 - `game/progress.py`: achievements evaluated from real flight replays / mission results / lab tank / garage; personal
   bests; cosmetic unlocks only (paints, decals) — academic content is never locked.
 
+## Flight HUD additions (with P7, verified in browser: pw_pause.py)
+- Pause overlay (Esc / P): summary (time, distance, Wh, battery %, closest-to-limit part) + Resume / Restart / Help /
+  End flight. Time frozen while paused. `reset()` restores `ENV` from the launch data (fixes Mission 5's cooling failure
+  persisting after Restart — a real phase-1 bug).
+- Beginner HUD: 8 plain rows + 6 gauges (incl. "NEAR LIMIT"); "Show all engineering data" link; X-Ray/Exploded/
+  speed/FPS buttons hidden in Beginner; `sim.setMode` switches live on a same-sid re-render (no restart).
+
+## P7 — interactive lessons (done, verified: AppTest walk-through + screenshots)
+- `game/lessons.py`: 14 lessons (compress, efficiency, aftercooler, tankfill, throttle, choked, exergy, catapult, i2r,
+  chain, prop, lumped, speed, hotday). Predictions and challenge checks are computed from the engine.
+  Lesson 13 was reframed to energy per km (the engine shows minimum *power* at the lowest safe speed, so the original
+  "slower uses more power" premise was false for these aircraft).
+- `screens/learn.py`: lesson map + Predict → Experiment → Observe → Understand → Challenge; ▲▼ deltas; math expander.
+  The old Learn page is kept as `screens/learn_reference.py` ("Course Reference", in the Engineering Center).
+- `tests/test_lessons.py`: 140 tests.
+
+## P8 — Thermal Vision explanations (done, verified: pw_tv.py)
+- Inspector tabs Explain / Energy flow / History / Math (Beginner opens Explain, Engineering opens Math). Explain gives
+  the state (over limit / heating with computed time-to-limit / warming / cooling / steady), cause, cooling, tips and
+  a comparison table; energy-flow particles toggle.
+
+## P9 — missions (done, verified: pw_campaign.py, pw_coach.py)
+- Campaign page: chapters with a fictional team story (`game/missions.STORY`), objective chips, mini route maps
+  (`mission_map_svg`), "Next up", Brief & fly (sets the mission, opens Fly).
+- In-flight coach: contextual, non-repeating hints (min 3 s, max 8 s) logged as events; Settings toggle `hints`.
+
+## P10 — Experiment Lab (done, verified: tests, AppTest walk-through, browser pw_lab.py + pw_lab_guided.py)
+- `screens/lab.py` rebuilt as equipment: page header, Guided-mode and Engineering-Details toggles, Undo / Reset,
+  CONTROL CONSOLE (8 switches/dials, keys `lab_p_*`, live re-run via on_change; `ss.lab_sync` re-reads the config),
+  "What changed / Why / Fair test? / Limit" panel, the animated rig, gauge KPIs (Beginner 5, Engineering 8),
+  "Use the charged tank" tabs (catapult, Mission 2, save/export — unchanged), Engineering Details tabs (Equations &
+  substitutions, Mass & energy balance, Detailed graphs, SSSF vs transient, Assumptions & solver, All rig settings).
+- `game/labexp.py`: change grouping (day = T_amb+T_in+T0 together; switch; vent), `metrics()`, `explain()` whose "why"
+  sentences are emitted only when the comparison supports them (same cut-off reached, no vent, signs checked against
+  the computed numbers); multiple simultaneous changes are reported but not attributed. Console mapping
+  (`PANEL`, `panel_values`, `panel_overrides`). Six guided experiments; `exp_answer` decides the right option from the
+  two runs. Started experiment tracked in `ss.lab_exp_run`; completions in `ss.lab_exp_done` (+ Lab Technician
+  achievement).
+- `components/lab/lab.js`: highlight boxes for changed components + "CHANGED:" tag, instrument panel (motor power,
+  compressor exit T₂ with red zone, tank pressure with rating zone and cut-off mark, tank temperature) and lamps,
+  motor and valve inspectors, label/arrowhead layout fixes, status no longer says "over limit" while stopped.
+- Engine: only `FILL_ATOL` named (same values); no numerical change.
+- Measured engine facts used in explanations (defaults, 800 kPa cut-off): η 0.65→0.85: 8.27→6.54 kJ; ε 0→0.9:
+  25.2→34.1 g stored, T₂ unchanged; ṁ 0.5→2.0 g/s: final P 694→595 kPa; hot day 15→40 °C: same energy 7.31 kJ
+  (U = c_v PV/R), 32.7→30.1 g; switch off: 2975 kPa > 1200 kPa rating.
+
+## P11 — debrief (done, verified: apptest_debrief.py, pw_debrief.py)
+- Summary first (verdict, 8 KPIs, what went well / what limited you, Sankey, next suggestion); "Change one decision"
+  re-runs the same control log with one change (`game/whatif.py`); detail tabs behind the Engineering toggle.
+
 ## Tests
 - `tests/test_garage.py` (14 tests: presets flyable, stats = engine, partial mass = engine mass when complete,
   incomplete builds show no invented numbers, swap deltas = recalculated differences, garage lifecycle).
 - `tests/test_missions_and_studies.py::test_hangar_presets_valid` now reads presets from `game.garage`.
-- pytest: 119 passed (18 s, 182 MB peak).
+- `tests/test_lessons.py` (140), `tests/test_whatif.py` (6), `tests/test_labexp.py` (20).
+- pytest: 285 passed (28.7 s, 234 MB peak) at p10-lab. All-pages AppTest: 16 pages, 0 exceptions.
 
 ## Next (in the user's priority order)
-1. Flight HUD: pause menu (Esc/P) with Resume/Restart/Help/End; Beginner instrument set; tutorial hooks.
-2. P6 page rework (page_header / callouts / next_step on lab, missions, learn, debrief).
-3. P7 Learn: 14 interactive Predict → Experiment → Observe → Understand → Challenge lessons (`ss.lessons_done`).
-4. P8 Thermal Vision explanations; P9 mission storyline + flight tutorial; P10 Lab guided mode;
-   P11 debrief summary + Sankey + change-one-decision rerun; P13 professor demo (10 steps, uses `ui.set_mode`;
-   must go through `garage.set_build`, not assign `ss.build` directly).
-5. Final: verification pass, report/presentation/screenshots (incl. 12/13), README, REQUIREMENTS_CHECKLIST.
+1. P13 professor demo: rewrite `screens/demo.py` as 10 steps (~5 min), using `ui.set_mode`; must add a demo aircraft
+   through `game.garage` (never overwrite `ss.build` directly).
+2. P6 sweep: page_header / callouts / next_step on the remaining pages (investigations, validation, tunnel, compare,
+   settings, docs, garage) where missing.
+3. Final: verification pass (pytest, all-pages AppTest, browser checks, FPS re-measure), then report, presentation,
+   screenshots (incl. the missing 12/13), README, REQUIREMENTS_CHECKLIST.
