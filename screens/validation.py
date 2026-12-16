@@ -5,10 +5,11 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from viz import cached
+from viz import cached, ui
 from viz.format import badges
 
-st.markdown("## Engineering Validation")
+ui.page_header("Engineering Validation", "Check that the simulation is right: every check below runs live against "
+               "the same engine the game uses.")
 st.markdown(badges("course", "trans", "sssf") + "&nbsp; Every check below is executed live against the same engine the app "
             "uses. Expected values come from closed-form solutions, AME 310 worked examples (Borgnakke & Sonntag notation), "
             "the 1976 U.S. Standard Atmosphere, or independent numerical methods.", unsafe_allow_html=True)
@@ -35,3 +36,5 @@ with st.expander("Tolerance policy"):
     import engine.validation as v
     st.markdown(v.__doc__ or "")
 st.caption("If you change engine code, rerun: `PYTHONPATH=. pytest -q` runs the same suite plus input-validation tests.")
+
+ui.next_step("The model checks out. See what it predicts in the parameter studies.", "investigations", "Investigations")

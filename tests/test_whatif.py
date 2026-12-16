@@ -70,3 +70,19 @@ def test_every_part_swap_runs():
 def test_over_limit_payload_is_refused():
     with pytest.raises(ValueError):
         whatif.rerun(REC, "Payload", 99.0)
+
+
+def test_compact_log_replays_identically_and_is_smaller():
+    """The flight recorder stores compact_log(log): the replay must be bit-identical and the storage smaller."""
+    import sys
+    import numpy as np
+    from engine.replay import compact_log
+    log = dict(REC["log"], samples={"t": [0.1, 0.2], "x": [0.0, 1.0]})
+    small = compact_log(log)
+    assert "samples" not in small and isinstance(small["inputs"], np.ndarray)
+    a = replay(log, REC["p"], REC["env"], REC["start"], None, REC["mission_def"])["state"]
+    b = replay(small, REC["p"], REC["env"], REC["start"], None, REC["mission_def"])["state"]
+    for k in ("x", "y", "z", "Tb", "Te", "Tm", "soc", "E_chem", "t"):
+        assert a[k] == b[k], k                       # exact, not approximate
+    list_bytes = sys.getsizeof(log["inputs"]) + sum(sys.getsizeof(r) + sum(sys.getsizeof(v) for v in r) for r in log["inputs"])
+    assert small["inputs"].nbytes < list_bytes / 3

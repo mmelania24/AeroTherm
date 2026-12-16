@@ -4,9 +4,11 @@ from __future__ import annotations
 import streamlit as st
 
 from game import state
+from viz import ui
 
 ss = st.session_state
-st.markdown("## Settings & Controls")
+ui.page_header("Settings", "Flight controls, assists and hints, Thermal Vision scale and graphics quality. Changes "
+               "apply immediately and never touch your aircraft or results.")
 S = ss.settings
 c1, c2 = st.columns(2)
 with c1:

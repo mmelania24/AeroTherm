@@ -40,10 +40,26 @@ def apply_launch(s, v, theta_deg, rail_len):
     s["y"] += rail_len * math.sin(th) + 0.05; s["on_ground"] = False
 
 
+def compact_log(log: dict) -> dict:
+    """Storage form of a browser flight log for the session's flight recorder.
+
+    The browser sends the control inputs as a list of small Python lists (one per control change) and a dict of
+    sample lists.  Once the replay and the browser-vs-Python comparison are done, the samples are no longer needed,
+    and the inputs are kept as one float64 array (n x 10): several times smaller in memory, and replays are
+    bit-identical because every logged value is converted back exactly (see replay())."""
+    out = {k: v for k, v in log.items() if k != "samples"}
+    rows = log.get("inputs", [])
+    if isinstance(rows, list) and rows and all(len(r) == len(rows[0]) for r in rows):
+        out["inputs"] = np.asarray(rows, dtype=np.float64)
+    return out
+
+
 def replay(log: dict, p: dict, env: dict, start: dict, launch: dict | None = None, mission: dict | None = None):
     env = dict(env)
     s = initial_state(p, env, start)
     inputs = log.get("inputs", [])
+    if isinstance(inputs, np.ndarray):          # compact storage form (compact_log): back to exact Python floats
+        inputs = inputs.tolist()
     n_steps = int(log.get("steps", 0))
     launch_step = int(log.get("launch_step", -1))
     rings = [dict(r) for r in (mission or {}).get("rings", [])]

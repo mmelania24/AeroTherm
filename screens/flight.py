@@ -10,7 +10,7 @@ import streamlit as st
 from components.flight_sim import flight_sim
 from engine.aircraft import build_params, readiness
 from engine.launcher import LaunchConfig, simulate_launch
-from engine.replay import replay, compare
+from engine.replay import compact_log, compare, replay
 from game import garage
 from game.missions import FLIGHT_MISSIONS, js_mission, evaluate_flight
 from viz import ui
@@ -21,10 +21,12 @@ MAX_FLIGHTS_KEPT = 25          # recorder keeps the most recent flights only (bo
 
 ss = st.session_state
 
-st.markdown("## Flight Simulator")
-st.markdown(badges("sssf", "trans", "ext") + "&nbsp; The aircraft you built in the Hangar flies here. The propeller is an "
-            "SSSF control volume, each component is a transient lumped thermal CV, and the whole aircraft keeps a "
-            "first-law energy ledger. Press **T** for Thermal Vision and **X** for Engineering X-Ray.", unsafe_allow_html=True)
+ui.page_header("Flight Simulator", "Fly the aircraft you built: throttle up, lift off near 1.3 × stall speed, fly the "
+               "mission, land, then read the debrief. Press T for Thermal Vision.")
+if ui.eng():
+    st.markdown(badges("sssf", "trans", "ext") + "&nbsp; The propeller is an SSSF control volume, each component is a "
+                "transient lumped thermal CV, and the whole aircraft keeps a first-law energy ledger. **X** shows the "
+                "Engineering X-Ray control volumes.", unsafe_allow_html=True)
 
 ui.require_complete_build("the flight simulator")
 try:
@@ -100,7 +102,7 @@ if failed:
 _act = garage.active(ss)
 key_src = json.dumps(dict(b=ss.build, lv=_act["livery"], env=env, start=start, m=mid, l=launch, n=ss.flight_nonce), sort_keys=True, default=str)
 sid = hashlib.md5(key_src.encode()).hexdigest()[:12]
-b1, b2, _ = st.columns([1, 1, 4])
+b1, b2 = st.columns([1, 5])
 if b1.button("↻ New flight (reset)", width="stretch"):
     ss.flight_nonce += 1
     st.rerun()
@@ -125,6 +127,7 @@ if log and isinstance(log, dict) and log.get("sid") == sid and (sid, log.get("st
     rep = replay(log, p, env, start, launch, mission)
     t_rep = time.perf_counter() - t0
     cmp_ = compare(log.get("samples", {}), rep)
+    log = compact_log(log)          # bounded session memory: samples dropped (compared above), inputs as one array
     ev = evaluate_flight(mid, rep, p, ss.build) if mid != "FREE" else None
     rec = dict(id=(ss.flights[-1]["id"] + 1) if ss.flights else 1, mission=mid, title=mission.get("title"), reason=log.get("reason"), sid=sid,
                build=dict(ss.build), livery=dict(_act["livery"]), aircraft=_act["name"], env=env, start=start, launch=launch, mission_def=mission, log=log,

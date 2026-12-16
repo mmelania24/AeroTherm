@@ -35,6 +35,7 @@ from viz.math_panels import compressor_math, aftercooler_math, tank_math
 from viz.plots import line, config as pcfg
 
 ss = st.session_state
+MAX_CASES = 50                           # saved comparison cases kept in the session (about 25 kB each)
 ss.setdefault("fill_overrides", {})
 ss.setdefault("lab_prev", None)          # full FillConfig dict before the last change (for "What changed")
 ss.setdefault("lab_exp_done", {})        # guided experiment id -> time completed
@@ -395,6 +396,9 @@ with tabs[2]:
         idx = np.unique(np.linspace(0, len(res.t) - 1, 300).astype(int))
         ss.cases.append(dict(name=nm, kind="lab", cfg=asdict(cfg), summary={k: (float(v) if v is not None else None) for k, v in s.items()},
                              series={k: [float(x) for x in np.asarray(d[k])[idx]] for k in ("t", "P", "T", "m", "U", "Phi", "W_elec", "cum_W_elec", "T2")}))
+        if len(ss.cases) > MAX_CASES:                 # bounded session memory: keep the most recent cases
+            del ss.cases[: len(ss.cases) - MAX_CASES]
+            st.caption(f"Only the {MAX_CASES} most recent saved cases are kept.")
         st.success(f"Saved '{nm}'. Open Compare / What-If to overlay cases.")
     df = pd.DataFrame({k: d[k] for k in ("t", "P", "T", "m", "m_in", "m_out", "T2", "T3", "W_comp", "W_elec", "Q_ac", "Q_wall", "U", "H", "Phi",
                                          "cum_W_elec", "cum_Q_ac", "cum_Q_wall", "mass_res", "energy_res")})

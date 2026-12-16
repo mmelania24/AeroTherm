@@ -71,12 +71,20 @@ FREE_DECALS = {"none", "bolt", "cross", "chevron"}
 
 
 def earned() -> dict:
+    """Achievements earned so far.  Once earned they stay earned (latched in the session), so the flight recorder can
+    drop old flights to bound memory without taking achievements away."""
+    latched = ss.setdefault("ach_latched", set())
     out = {}
     for aid, title, how, test, unlock in ACHIEVEMENTS:
+        if aid in latched:
+            out[aid] = True
+            continue
         try:
             out[aid] = bool(test())
         except Exception:          # a malformed old record never breaks the page
             out[aid] = False
+        if out[aid]:
+            latched.add(aid)
     return out
 
 

@@ -12,9 +12,11 @@ from engine.heat_exchanger import aftercooler, cooling_water_flow
 from engine.tank_system import FillConfig, simulate_fill
 from viz.format import badges, K0
 from viz.plots import line, config as pcfg
+from viz import ui
 
 ss = st.session_state
-st.markdown("## Course Reference: methods, worked examples, glossary")
+ui.page_header("Course Reference", "Methods, worked examples and a glossary in the AME 310 notation (Borgnakke & "
+               "Sonntag). The interactive lessons are in Lessons.")
 st.markdown(badges("course") + "&nbsp; Notation and sign convention follow the AME 310 course text (Borgnakke & Sonntag): "
             "states 1, 2, 3; inlet *i*, exit *e*; **Q > 0 into the system, W > 0 out of the system** (so a compressor has Ẇ < 0). "
             "Air is an ideal gas with constant specific heats from Table A.5: R = 0.287, C_p = 1.004, C_v = 0.717 kJ/kg·K, k = 1.40.",

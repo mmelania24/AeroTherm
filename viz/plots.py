@@ -30,8 +30,14 @@ def line(x, ys: dict, title, xlabel, ylabel, height=330, dash=None, secondary=No
         fig.add_hline(y=yv, line=dict(color=col, dash="dash", width=1.4), annotation_text=lab, annotation_position="top left")
     for (xv, lab, col) in (vlines or []):
         fig.add_vline(x=xv, line=dict(color=col, dash="dot", width=1.4), annotation_text=lab, annotation_position="top right")
-    fig.update_layout(title=dict(text=title, x=0.01, font=dict(size=14)), xaxis_title=xlabel, yaxis_title=ylabel, height=height,
-                      legend=dict(orientation="h", y=-0.25) if len(ys) > 1 else dict())
+    multi = len(ys) > 1
+    # A horizontal legend goes below the x-axis title.  Legend y is a fraction of the plot-area height, so the offset
+    # is computed from pixels (tick labels + axis title ≈ 58 px) to stay clear of the title at any chart height.
+    H, t_m, b_m = height + (40 if multi else 0), 50, (50 + 70 if multi else 50)
+    fig.update_layout(title=dict(text=title, x=0.01, font=dict(size=14)), xaxis_title=xlabel, yaxis_title=ylabel,
+                      height=H,
+                      legend=dict(orientation="h", x=0, y=-58 / max(H - t_m - b_m, 60), yanchor="top") if multi else dict(),
+                      margin=dict(l=60, r=20, t=t_m, b=b_m))
     return fig
 
 

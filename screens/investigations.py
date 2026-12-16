@@ -5,11 +5,12 @@ import pandas as pd
 import streamlit as st
 
 from investigations.studies import META
-from viz import cached
+from viz import cached, ui
 from viz.format import badges
 from viz.plots import line, config as pcfg
 
-st.markdown("## Engineering Investigations")
+ui.page_header("Investigations", "Eight parameter studies run on the engine, each written up as question, "
+               "hypothesis, method, results, observations and limitations.")
 st.markdown(badges("sssf", "trans", "course") + "&nbsp; Each study follows the engineering method: question → hypothesis → "
             "variables → method → results → observations computed from the results → explanation → limitations.",
             unsafe_allow_html=True)
@@ -97,3 +98,5 @@ st.markdown(f"**Limitations.** {LIMITS[k]}")
 st.download_button("Download results (CSV)", csv.encode(), f"aerotherm_investigation_{k}.csv", "text/csv")
 st.caption("Plots: use the camera icon on each chart to export a high-resolution PNG. "
            "All runs: `PYTHONPATH=. python investigations/run_all.py` regenerates every table and figure.")
+
+ui.next_step("Want to try a study yourself? Change one setting at a time in the Experiment Lab.", "lab", "Lab")

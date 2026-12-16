@@ -15,10 +15,12 @@ from viz.format import badges, K0
 from viz.plots import line, config as pcfg
 
 ss = st.session_state
-st.markdown("## Wind Tunnel & Design Testing")
-st.markdown(badges("sssf", "ext") + "&nbsp; Quasi-steady tests of the current hangar build: level-flight sweep (L = W, T = D) "
-            "and a static propeller test stand. Aerodynamics are beyond AME 310; the power chain and propeller CV are "
-            "first-law balances.", unsafe_allow_html=True)
+ui.page_header("Wind Tunnel", "Test your aircraft on the ground: how much power it needs at each speed, and how much "
+               "thrust its propeller makes.")
+if ui.eng():
+    st.markdown(badges("sssf", "ext") + "&nbsp; Quasi-steady tests of the current hangar build: level-flight sweep (L = W, "
+                "T = D) and a static propeller test stand. Aerodynamics are beyond AME 310; the power chain and propeller "
+                "CV are first-law balances.", unsafe_allow_html=True)
 ui.require_complete_build("the wind tunnel")
 try:
     p = build_params(ss.build)
@@ -66,3 +68,5 @@ a.plotly_chart(line(ts.throttle * 100, {"Static thrust": ts["T"]}, "Static thrus
 b.plotly_chart(line(ts.throttle * 100, {"Thrust per chemical watt": ts.TperW}, "Static efficiency (falls with power: KE loss ∝ V_e²)",
                     "throttle [%]", "N/W"), config=pcfg(), width="stretch")
 st.download_button("Download sweep (CSV)", df.to_csv(index=False).encode(), "aerotherm_tunnel.csv", "text/csv")
+
+ui.next_step("Seen how much power it needs? Take it flying and watch the same numbers live.", "flight", "Fly")

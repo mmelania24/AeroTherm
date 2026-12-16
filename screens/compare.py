@@ -13,9 +13,10 @@ from engine.solver_guard import SolverWorkLimit
 from game import garage
 from viz.format import badges, K0
 from viz.plots import line, config as pcfg
+from viz import ui
 
 ss = st.session_state
-st.markdown("## Comparison & What-If")
+ui.page_header("Comparison & What-If", "Put two designs or two rig settings side by side and see exactly what changed.")
 st.markdown(badges("sssf", "trans") + "&nbsp; Overlay saved cases, see the differences, and ask “what if I change one thing?”",
             unsafe_allow_html=True)
 tabs = st.tabs(["What-If (Category 6)", "Saved lab cases", "Saved aircraft builds"])
@@ -95,3 +96,5 @@ with tabs[2]:
                                                  "endurance [min]": ps.get("endurance_min"), "V_max": ps.get("V_max"),
                                                  "T_ESC full [°C]": ps.get("T_esc_full", np.nan) - K0}))
         st.dataframe(pd.DataFrame(rows).round(2), hide_index=True, width="stretch")
+
+ui.next_step("Found a better combination? Build it in the Hangar and fly it.", "hangar", "Hangar")
