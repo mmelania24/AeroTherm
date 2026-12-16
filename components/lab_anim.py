@@ -9,8 +9,8 @@ import streamlit as st
 _JS = Path(__file__).parent / "lab" / "lab.js"
 
 
-@st.cache_resource
-def _component():
+@st.cache_resource(max_entries=1)
+def _component(version: float = 0.0):   # version = source timestamp, so an edited JS file reloads without a restart
     return st.components.v2.component("aerotherm_lab_anim", js=_JS.read_text(), html="<div></div>")
 
 
@@ -25,4 +25,4 @@ def lab_animation(res, cfg, sid: str, key: str = "lab_anim", dbg: str = ""):
     # the compressor exit/line temperatures are meaningless while stopped: hold last running value for colour scale
     data = dict(sid=sid, series=series, V=cfg.V_tank, T_amb=cfg.T_amb, T_in=cfg.T_in, P_in=cfg.P_in, dP_line=cfg.dP_line,
                 eps=cfg.eps_ac, T2_limit=cfg.T2_limit, P_gauge_max=cfg.P_cutoff or 0, dbg=dbg)
-    _component()(data=data, key=key)
+    _component(_JS.stat().st_mtime)(data=data, key=key)

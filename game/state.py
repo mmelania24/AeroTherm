@@ -18,7 +18,7 @@ def init():
     ss.setdefault("flights", [])                 # completed flight debriefs
     ss.setdefault("mission_results", {})         # mission id -> best result
     ss.setdefault("settings", dict(invert=False, assist=True, thermal_scale="fixed", t_min=0, t_max=120,
-                                   units="SI-course", show_math=True, quality="high"))
+                                   units="SI-course", show_math=True, quality="auto", show_fps=False))
     ss.setdefault("flight_nonce", 0)
 
 

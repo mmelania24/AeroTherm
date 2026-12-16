@@ -106,7 +106,8 @@ log = flight_sim(sid=sid, params=p, env=env, start=start, mission=mission, launc
                  settings=dict(invert=ss.settings.get("invert", False), assist=ss.settings.get("assist", True),
                                thermal_scale=ss.settings.get("thermal_scale", "fixed"),
                                t_min=ss.settings.get("t_min", 0), t_max=ss.settings.get("t_max", 120),
-                               quality=st.query_params.get("quality", ss.settings.get("quality", "high")),
+                               quality=st.query_params.get("quality", ss.settings.get("quality", "auto")),
+                               show_fps=bool(st.query_params.get("fps", "")) or ss.settings.get("show_fps", False),
                                dbg=st.query_params.get("dbg", "")),
                  key="flight_main")
 

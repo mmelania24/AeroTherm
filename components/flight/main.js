@@ -23,11 +23,15 @@ const CSS = `
 .at-root{position:relative;width:100%;height:740px;background:#050a14;border-radius:10px;overflow:hidden;
   font-family:'Inter','Segoe UI',system-ui,sans-serif;color:#e8eef6;user-select:none;outline:none}
 .at-root canvas.gl{position:absolute;inset:0;width:100%;height:100%}
-.at-panel{position:absolute;background:rgba(8,16,30,.82);border:1px solid rgba(56,198,244,.28);border-radius:8px;
-  padding:8px 10px;font-size:12px;backdrop-filter:blur(4px)}
-.at-tl{top:10px;left:10px;width:270px}.at-tr{top:10px;right:10px;width:300px}
+.at-panel{position:absolute;background:rgba(8,16,30,.88);border:1px solid rgba(56,198,244,.28);border-radius:8px;
+  padding:8px 10px;font-size:12px}
+.at-tl{top:10px;left:10px;width:270px}
+.at-rcol{position:absolute;top:10px;right:10px;width:300px;display:flex;flex-direction:column;gap:6px;pointer-events:none;
+  max-height:calc(100% - 390px)}
+.at-rcol .at-panel{position:relative;pointer-events:auto;flex:none}
+.at-rcol .at-tr{flex:0 1 auto;min-height:60px;overflow-y:auto;scrollbar-width:thin}
 .at-title{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#38c6f4;margin-bottom:4px;font-weight:600}
-.at-row{display:flex;justify-content:space-between;line-height:1.55}.at-row span:last-child{font-variant-numeric:tabular-nums;color:#fff}
+.at-row{display:flex;justify-content:space-between;gap:8px;line-height:1.45}.at-row span:last-child{font-variant-numeric:tabular-nums;color:#fff}
 .at-warn{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:46%;text-align:center;font-size:13px;font-weight:600;
   padding:6px 14px;border-radius:6px;display:none}
 .at-warn.amber{display:block;background:rgba(255,176,32,.16);border:1px solid #ffb020;color:#ffd27a}
@@ -49,31 +53,38 @@ const CSS = `
 .at-btn{background:rgba(12,24,42,.9);border:1px solid rgba(56,198,244,.35);color:#cfe9f7;border-radius:5px;padding:4px 8px;font-size:11px;cursor:pointer}
 .at-btn.on{background:#0f4a66;border-color:#38c6f4;color:#fff}
 .at-btn.hot{background:#5a1d12;border-color:#ff6a3d;color:#fff}
-.at-legend{position:absolute;right:10px;top:300px;width:300px;display:none}
+.at-legend{display:none}
 .at-legend .bar{height:12px;border-radius:3px;margin:4px 0}
 .at-legend .ticks{display:flex;justify-content:space-between;font-size:10px;color:#cfe}
-.at-info{position:absolute;left:10px;top:250px;width:330px;display:none;max-height:300px;overflow:auto}
+.at-info{position:absolute;left:10px;top:10px;width:330px;display:none;max-height:calc(100% - 400px);overflow:auto;z-index:2}
 .at-info canvas{width:100%;height:70px;background:#07101d;border-radius:4px;margin-top:4px}
-.at-tag{position:absolute;font-size:11px;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.65);border:1px solid #555;
+.at-tag{position:absolute;left:0;top:0;font-size:11px;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.65);border:1px solid #555;
   pointer-events:none;white-space:nowrap;transform:translate(-50%,-120%)}
 .at-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .at-msg{background:rgba(6,12,24,.9);border:1px solid #38c6f4;border-radius:10px;padding:18px 26px;text-align:center;pointer-events:auto;max-width:460px}
 .at-msg h3{margin:0 0 6px 0;color:#38c6f4;font-size:18px}.at-msg p{margin:4px 0;font-size:13px;color:#cfe0ee}
 .at-help{position:absolute;inset:60px 25%;display:none;font-size:12px;line-height:1.7}
 .at-scrub{position:absolute;left:330px;right:200px;bottom:158px;display:none}
+.at-fps{position:absolute;left:290px;right:320px;top:10px;display:none;font:10.5px/1.45 Menlo,monospace;color:#bfe9ff;text-align:center;
+  background:rgba(5,10,20,.85);border:1px solid rgba(56,198,244,.35);border-radius:5px;padding:3px 8px;pointer-events:none}
+.at-root.fps-on .at-warn{top:64px}
+.at-focus{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);display:none;background:rgba(6,12,24,.92);border:1px solid #38c6f4;
+  border-radius:8px;padding:10px 16px;font-size:14px;color:#fff;pointer-events:none}
 .at-scrub input{width:100%}
 `;
 
 const HTML = `<div class="at-root" tabindex="0">
   <canvas class="gl"></canvas>
   <div class="at-panel at-tl"><div class="at-title" data-k="mtitle">Mission</div><div data-k="mbody"></div></div>
+  <div class="at-rcol">
   <div class="at-panel at-tr"><div class="at-title">Live engineering data</div><div data-k="live"></div></div>
   <div class="at-warn" data-k="warn"></div>
-  <div class="at-panel at-legend" data-k="legend"><div class="at-title">Thermal Vision — component-average temperature</div>
+  <div class="at-panel at-legend" data-k="legend"><div class="at-title">Thermal Vision · component temperature</div>
     <div class="bar" data-k="lbar"></div><div class="ticks" data-k="lticks"></div>
-    <div style="font-size:10px;color:#9fb3c8;margin-top:4px">Lumped-parameter model: one temperature per component (not a CFD or spatial field).
-    Arrows: <span style="color:#ffd84a">electrical</span> · <span style="color:#5dff9b">shaft work</span> · <span style="color:#ff6a4a">heat out</span> · <span style="color:#6ec8ff">cooling air</span></div></div>
-  <div class="at-panel at-info" data-k="info"></div>
+    <div style="font-size:10px;color:#9fb3c8;margin-top:3px" title="Lumped-parameter model: one average temperature per component, not a CFD or spatial field.">One average temperature per part (lumped model) ·
+    <span style="color:#ffd84a">electrical</span> · <span style="color:#5dff9b">shaft</span> · <span style="color:#ff6a4a">heat out</span> · <span style="color:#6ec8ff">cooling air</span></div></div>
+  </div>
+  <div class="at-panel at-info" data-k="info"><div data-k="infotext"></div><canvas data-k="spark"></canvas></div>
   <div class="at-bottom"><canvas data-k="inst"></canvas></div>
   <div class="at-btns" data-k="btns"></div>
   <div class="at-lever" data-k="lever"><div class="slot"></div><div class="knob" data-k="lknob"></div><div class="lbl">THROTTLE</div></div>
@@ -81,7 +92,21 @@ const HTML = `<div class="at-root" tabindex="0">
   <div class="at-scrub" data-k="scrub"><input type="range" min="0" max="1000" value="0" data-k="scrubin"></div>
   <div class="at-panel at-help" data-k="help"></div>
   <div class="at-center" data-k="center"></div>
+  <div class="at-fps" data-k="fps"></div>
+  <div class="at-focus" data-k="focus">Click the simulator to use the keyboard</div>
 </div>`;
+
+// Graphics presets (P1 performance work).  "auto" starts at Balanced geometry and adapts the render resolution
+// to the measured frame rate.  Nothing here changes the physics: PHYS always steps at a fixed 120 Hz.
+const QUALITY = {
+  performance: { label: "Performance", dpr: 1.0, aa: false, terrain: 90, trees: 350, clouds: 14, cloudSeg: [10, 7], fog: 2300, instHz: 15, panelMs: 250 },
+  balanced: { label: "Balanced", dpr: 1.5, aa: false, terrain: 140, trees: 800, clouds: 26, cloudSeg: [12, 9], fog: 2800, instHz: 20, panelMs: 200 },
+  high: { label: "High", dpr: 2.0, aa: true, terrain: 200, trees: 1400, clouds: 40, cloudSeg: [14, 10], fog: 3200, instHz: 30, panelMs: 160 },
+};
+function qualityKey(q) { q = String(q || "auto").toLowerCase(); return q === "low" ? "performance" : (QUALITY[q] || q === "auto") ? q : "auto"; }
+// one registry for every animation loop the app starts (flight, lab) so duplicates are visible in diagnostics
+const LOOPS = (window.__AT_LOOPREG = window.__AT_LOOPREG || new Set());
+function loopCount() { window.__AT_LOOPS = LOOPS.size; return LOOPS.size; }
 
 export default function (component) {
   const { data, setStateValue, parentElement } = component;
@@ -93,28 +118,37 @@ export default function (component) {
     host.__sim = { started: false };
   }
   const sim = host.__sim;
-  if (!data || !data.p) return;
-  if (sim.sid === data.sid) return;          // same session: keep the running simulation untouched
+  // Streamlit calls the returned function when the component unmounts (page navigation).  It can also be called
+  // early if a rerun interrupts this call, so it only disposes when the simulator has really left the page.
+  const cleanup = () => setTimeout(() => { if (!host.isConnected && sim.dispose) { sim.dispose(); sim.sid = null; } }, 250);
+  if (!data || !data.p) return cleanup;
+  if (sim.sid === data.sid) return cleanup;  // same session: keep the running simulation untouched
   sim.sid = data.sid;
   const base = window.location.href.split("?")[0].split("#")[0].replace(/[^/]*$/, "");
   import(new URL("app/static/vendor/three.module.min.js", base).href).then((THREE) => {
     if (sim.dispose) sim.dispose();
+    if (!host.isConnected || sim.sid !== data.sid) return;   // left the page (or a newer flight was requested) while loading
     startSim(THREE, host, sim, data, setStateValue);
   }).catch((e) => { host.querySelector("[data-k=center]").innerHTML = `<div class="at-msg"><h3>3D engine failed to load</h3><p>${e}</p></div>`; });
+  return cleanup;
 }
 
 function startSim(THREE, host, sim, D, setStateValue) {
-  const $ = (k) => host.querySelector(`[data-k=${k}]`);
+  const ELC = {}; const $ = (k) => ELC[k] || (ELC[k] = host.querySelector(`[data-k=${k}]`));
+  const htmlCache = new Map();          // write innerHTML only when the text actually changed
+  const setHTML = (el, h) => { if (htmlCache.get(el) !== h) { htmlCache.set(el, h); el.innerHTML = h; } };
   const P = D.p, ENV = Object.assign({}, D.env), M = D.mission || {}, S = D.settings || {};
   const REPLAY = D.replay || null;
   const old = host.querySelector("canvas.gl"); const canvas = document.createElement("canvas"); canvas.className = "gl"; old.replaceWith(canvas);
   const AC = new AbortController(); const sig = { signal: AC.signal };
-  const LOW = S.quality === "low";
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LOW });
-  renderer.setPixelRatio(LOW ? 1 : Math.min(window.devicePixelRatio, 2));
+  const QK = qualityKey(S.quality), AUTO = QK === "auto", Q = QUALITY[AUTO ? "balanced" : QK];
+  const DEV_DPR = window.devicePixelRatio || 1;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.aa, powerPreference: "high-performance" });
+  let renderScale = Math.min(DEV_DPR, Q.dpr);              // device pixels per CSS pixel actually rendered
+  renderer.setPixelRatio(renderScale);
   const scene = new THREE.Scene();
-  const SKY = new THREE.Color(0x8fb8de);
-  scene.background = SKY; scene.fog = new THREE.Fog(0x9fc3e3, 400, 3200);
+  const SKY = new THREE.Color(0x8fb8de), THERMAL_BG = new THREE.Color(0x0a0f1e);
+  scene.background = SKY; scene.fog = new THREE.Fog(0x9fc3e3, 400, Q.fog);
   const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 6000);
   scene.add(new THREE.HemisphereLight(0xdfefff, 0x3a4a2a, 0.9));
   const sun = new THREE.DirectionalLight(0xfff2dd, 1.6); sun.position.set(-400, 600, 300); scene.add(sun);
@@ -122,7 +156,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
   // ------------------------------------------------------------------ world
   const world = new THREE.Group(); scene.add(world);
   {
-    const N = LOW ? 100 : 200, SZ = 6000;
+    const N = Q.terrain, SZ = 6000;
     const g = new THREE.PlaneGeometry(SZ, SZ, N, N); g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
     for (let i = 0; i < pos.count; i++) {
@@ -142,32 +176,38 @@ function startSim(THREE, host, sim, D, setStateValue) {
     // runway + markings
     const rw = new THREE.Mesh(new THREE.BoxGeometry(18, 0.06, 300), new THREE.MeshLambertMaterial({ color: 0x3a3d42 }));
     rw.position.set(0, 0.03, -150); world.add(rw);
-    for (let z = -10; z > -295; z -= 18) {
-      const d = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.07, 8), new THREE.MeshBasicMaterial({ color: 0xf2f2f2 }));
-      d.position.set(0, 0.04, z); world.add(d);
-    }
-    for (const zz of [-3, -297]) for (let k = -3; k <= 3; k++) {
-      const t = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.07, 5), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-      t.position.set(k * 2.2, 0.04, zz); world.add(t);
+    // runway markings: one instanced mesh (was ~30 separate meshes = 30 draw calls)
+    {
+      const marks = []; for (let z = -10; z > -295; z -= 18) marks.push([0, z, 0.5, 8]);
+      for (const zz of [-3, -297]) for (let k = -3; k <= 3; k++) marks.push([k * 2.2, zz, 1.2, 5]);
+      const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.07, 1), new THREE.MeshBasicMaterial({ color: 0xf2f2f2 }), marks.length);
+      const m4 = new THREE.Matrix4();
+      marks.forEach(([x, z, w, l], i) => { m4.makeScale(w, 1, l).setPosition(x, 0.04, z); im.setMatrixAt(i, m4); });
+      world.add(im);
     }
     const tw = new THREE.Mesh(new THREE.BoxGeometry(10, 0.05, 120), new THREE.MeshLambertMaterial({ color: 0x4a4d52 }));
     tw.position.set(40, 0.025, -120); world.add(tw);
-    // hangars
-    for (let i = 0; i < 3; i++) {
-      const hg = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(24, 10, 20), new THREE.MeshLambertMaterial({ color: 0x8d97a3 }));
-      body.position.y = 5; hg.add(body);
-      const roof = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 20, 20, 1, false, 0, Math.PI), new THREE.MeshLambertMaterial({ color: 0x6b7783 }));
-      roof.rotation.x = Math.PI / 2; roof.rotation.z = Math.PI / 2; roof.position.y = 10; hg.add(roof);
-      const door = new THREE.Mesh(new THREE.BoxGeometry(16, 8, 0.2), new THREE.MeshLambertMaterial({ color: 0x2b3340 }));
-      door.position.set(0, 4, 10.1); hg.add(door);
-      hg.position.set(70, 0, -60 - i * 34); hg.rotation.y = -Math.PI / 2; world.add(hg);
+    // hangars: shared geometry + materials, 3 instanced draw calls (was 9 meshes with 9 materials)
+    {
+      const parts = [[new THREE.BoxGeometry(24, 10, 20), 0x8d97a3, (o) => o.position.set(0, 5, 0)],
+        [new THREE.CylinderGeometry(12, 12, 20, 20, 1, false, 0, Math.PI), 0x6b7783, (o) => { o.rotation.set(Math.PI / 2, 0, Math.PI / 2); o.position.set(0, 10, 0); }],
+        [new THREE.BoxGeometry(16, 8, 0.2), 0x2b3340, (o) => o.position.set(0, 4, 10.1)]];
+      const holder = new THREE.Object3D(), child = new THREE.Object3D(); holder.add(child);
+      for (const [geo, col, place] of parts) {
+        const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: col }), 3);
+        for (let i = 0; i < 3; i++) {
+          child.position.set(0, 0, 0); child.rotation.set(0, 0, 0); place(child);
+          holder.position.set(70, 0, -60 - i * 34); holder.rotation.set(0, -Math.PI / 2, 0); holder.updateMatrixWorld(true);
+          im.setMatrixAt(i, child.matrixWorld);
+        }
+        world.add(im);
+      }
     }
     // seeded RNG for repeatable decoration
     let seed = 12345; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     // forest (instanced)
     const trunkG = new THREE.CylinderGeometry(0.4, 0.5, 4, 6), crownG = new THREE.ConeGeometry(3, 9, 7);
-    const NT = LOW ? 300 : 1400, trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({ color: 0x5b3b22 }), NT);
+    const NT = Q.trees, trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({ color: 0x5b3b22 }), NT);
     const crowns = new THREE.InstancedMesh(crownG, new THREE.MeshLambertMaterial({ color: 0x1f5a2a }), NT);
     const mtx = new THREE.Matrix4(); let n = 0;
     while (n < NT) {
@@ -188,12 +228,20 @@ function startSim(THREE, host, sim, D, setStateValue) {
       bld.setColorAt(i, new THREE.Color().setHSL(0.58, 0.08, 0.55 + rnd() * 0.25));
     }
     world.add(bld);
-    // clouds
-    const cg = new THREE.SphereGeometry(1, 10, 8), cm = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
-    for (let i = 0; i < 40; i++) {
-      const cl = new THREE.Group(), cx = -2500 + rnd() * 5000, cz = -3000 + rnd() * 4000, cy = 260 + rnd() * 160;
-      for (let k = 0; k < 6; k++) { const s = new THREE.Mesh(cg, cm); s.scale.setScalar(25 + rnd() * 30); s.position.set(rnd() * 80, rnd() * 20, rnd() * 50); cl.add(s); }
-      cl.position.set(cx, cy, cz); world.add(cl);
+    // clouds: every puff is one instance of a single sphere mesh (was 40 x 6 = 240 separate transparent draw calls)
+    {
+      const NC = Q.clouds, PUFFS = 6;
+      const cl = new THREE.InstancedMesh(new THREE.SphereGeometry(1, Q.cloudSeg[0], Q.cloudSeg[1]),
+        new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }), NC * PUFFS);
+      let j = 0;
+      for (let i = 0; i < 40; i++) {
+        const cx = -2500 + rnd() * 5000, cz = -3000 + rnd() * 4000, cy = 260 + rnd() * 160;
+        for (let k = 0; k < PUFFS; k++) {
+          const sc = 25 + rnd() * 30, px = rnd() * 80, py = rnd() * 20, pz = rnd() * 50;
+          if (i < NC) { mtx.makeScale(sc, sc, sc).setPosition(cx + px, cy + py, cz + pz); cl.setMatrixAt(j++, mtx); }
+        }
+      }
+      world.add(cl);
     }
   }
   // mission rings and landing zone
@@ -220,8 +268,8 @@ function startSim(THREE, host, sim, D, setStateValue) {
 
   // ------------------------------------------------------------------ aircraft model
   const ac = new THREE.Group(); scene.add(ac);
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe9edf2, metalness: 0.35, roughness: 0.45, transparent: true, opacity: 1 });
-  const accentMat = new THREE.MeshStandardMaterial({ color: 0x1b4f8a, metalness: 0.4, roughness: 0.4, transparent: true, opacity: 1 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe9edf2, metalness: 0.35, roughness: 0.45, transparent: false, opacity: 1 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: 0x1b4f8a, metalness: 0.4, roughness: 0.4, transparent: false, opacity: 1 });
   const skinParts = [];
   const span = P.span, chord = P.chord, fusL = 1.25;
   const fusPts = []; for (let i = 0; i <= 20; i++) { const t = i / 20; fusPts.push(new THREE.Vector2(0.075 * Math.sin(Math.PI * Math.pow(t, 0.55)) + 0.008, t * fusL)); }
@@ -231,7 +279,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
   const tipR = tipL.clone(); tipR.position.x = span / 2; ac.add(tipR); skinParts.push(tipR);
   const ht = new THREE.Mesh(new THREE.BoxGeometry(span * 0.36, 0.014, chord * 0.65), skinMat); ht.position.set(0, 0.03, fusL / 2 + 0.38); ac.add(ht); skinParts.push(ht);
   const vt = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.22, chord * 0.7), accentMat); vt.position.set(0, 0.13, fusL / 2 + 0.38); ac.add(vt); skinParts.push(vt);
-  const gearMat = new THREE.MeshStandardMaterial({ color: 0x222831, metalness: 0.5, roughness: 0.6, transparent: true });
+  const gearMat = new THREE.MeshStandardMaterial({ color: 0x222831, metalness: 0.5, roughness: 0.6, transparent: false });
   const gearG = new THREE.Group(); ac.add(gearG);
   if (!P.skid) {
     for (const [gx, gz] of [[-0.18, 0.1], [0.18, 0.1], [0, -0.45]]) {
@@ -286,6 +334,14 @@ function startSim(THREE, host, sim, D, setStateValue) {
 
   // ------------------------------------------------------------------ simulation state
   let s, out = {}, ctrl, inputLog, samples, events, stepIdx, acc, paused, ended, ringIdx, warnState, launchStep, startTime;
+  // performance diagnostics (shown with I or the FPS button; also read by the automated browser tests)
+  // render interpolation: physics runs at a fixed 120 Hz; the picture blends the last two physics states so motion
+  // is smooth at any display rate (60, 120 or a 30 fps fallback) without changing the simulated trajectory
+  const POSE = ["x", "y", "z", "th", "psi", "phi"], PREV = {}, RP = {};
+  function showFps(on) { diag.show = on; $("fps").style.display = on ? "block" : "none"; host.classList.toggle("fps-on", on); }
+  function snapPrev() { for (const k of POSE) PREV[k] = s[k]; }
+  function blendPose(a) { for (const k of POSE) RP[k] = PREV[k] + (s[k] - PREV[k]) * a; }
+  const diag = { show: !!S.show_fps, fps: 0, p95: 0, cpu: 0, steps: 0, dropped: 0, frames: 0, win: [], cpuWin: [], t0: performance.now(), f0: 0, st0: 0, good: 0, bad: 0 };
   const modes = { thermal: false, xray: false, exploded: false, cam: 0 };
   const CAMS = ["Chase", "Cockpit", "External orbit", "Inspection"];
   let timeScale = 1;
@@ -302,7 +358,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
     inputLog = []; samples = {}; events = []; stepIdx = 0; acc = 0; paused = false; ended = false; ringIdx = 0; warnState = {}; launchStep = -1;
     rings.forEach(r => { r.passed = false; r.mesh.material.color.set(0x38c6f4); });
     thermHist.t = []; thermHist.b = []; thermHist.e = []; thermHist.m = [];
-    lastLogged = null; startTime = performance.now();
+    lastLogged = null; startTime = performance.now(); snapPrev(); blendPose(1);
     $("center").innerHTML = "";
     if (st.mode === "catapult") event("info", "On the catapult rail. Throttle up, then press SPACE to fire the launch valve.");
     else if (st.mode === "air") event("info", st.motor_failed ? "Motor failure at altitude! Glide to the landing zone." : "Airborne start.");
@@ -327,9 +383,17 @@ function startSim(THREE, host, sim, D, setStateValue) {
     else if (k === "e") { if (!START.motor_failed) { ctrl.motor = !ctrl.motor; refreshBtns(); } }
     else if (k === "h") { const h = $("help"); h.style.display = h.style.display === "block" ? "none" : "block"; }
     else if (k === "v") { modes.exploded = !modes.exploded; refreshBtns(); }
+    else if (k === "i") { showFps(!diag.show); refreshBtns(); }
     else if (k === " ") fireCatapult();
   }, sig);
   host.addEventListener("keyup", (e) => { e.stopPropagation(); keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; }, sig);
+  // keyboard focus: when focus leaves the simulator, release every held key (no stuck controls) and say how to resume
+  host.addEventListener("focusout", (e) => {
+    if (host.contains(e.relatedTarget)) return;
+    for (const k in keys) keys[k] = false;
+    $("focus").style.display = (ended || REPLAY) ? "none" : "block";
+  }, sig);
+  host.addEventListener("focusin", () => { $("focus").style.display = "none"; }, sig);
   // throttle lever
   const lever = $("lever"), lknob = $("lknob");
   let leverDrag = false;
@@ -384,7 +448,8 @@ function startSim(THREE, host, sim, D, setStateValue) {
     ["Assist", () => { ctrl.assist = !ctrl.assist; }, () => ctrl && ctrl.assist],
     ["Speed ×0.25", () => { timeScale = 0.25; }, () => timeScale === 0.25], ["×1", () => { timeScale = 1; }, () => timeScale === 1],
     ["×2", () => { timeScale = 2; }, () => timeScale === 2], ["×4", () => { timeScale = 4; }, () => timeScale === 4],
-    ["Reset (R)", () => { if (!REPLAY) reset(); }, () => false], ["Help (H)", () => { const h = $("help"); h.style.display = h.style.display === "block" ? "none" : "block"; }, () => false],
+    ["Reset (R)", () => { if (!REPLAY) reset(); }, () => false],
+    ["FPS (I)", () => showFps(!diag.show), () => diag.show], ["Help (H)", () => { const h = $("help"); h.style.display = h.style.display === "block" ? "none" : "block"; }, () => false],
     ["End flight → Debrief", () => endFlight("User ended the flight"), () => false]];
   if (P.retract) BTN.splice(6, 0, ["Gear (G)", () => { ctrl.gear = !ctrl.gear; }, () => ctrl && ctrl.gear]);
   if (START.mode === "catapult") BTN.unshift(["LAUNCH (Space)", () => fireCatapult(), () => launchStep >= 0]);
@@ -400,7 +465,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
    <b>Throttle</b>: W / S or drag the lever · <b>Pitch</b>: ${S.invert ? "UP arrow = nose up" : "DOWN arrow = nose up (pull), UP = nose down"} ·
    <b>Roll</b>: LEFT / RIGHT · <b>Rudder / nose-wheel steering</b>: A / D · <b>Brakes</b>: hold B · <b>Flaps</b>: F · <b>Gear</b>: G (retractable only) ·
    <b>Motor arm</b>: E · <b>Catapult</b>: SPACE<br><b>Thermal Vision</b>: T · <b>X-Ray</b>: X · <b>Exploded view</b>: V · <b>Camera</b>: C (chase / cockpit / orbit / inspection — drag to orbit, wheel to zoom) ·
-   <b>Pause</b>: P · <b>Reset</b>: R · Click any internal component to inspect its energy balance.<br>
+   <b>Pause</b>: P · <b>Reset</b>: R · <b>Frame-rate / performance readout</b>: I · Click any internal component to inspect its energy balance.<br>
    Beginner assist auto-levels the wings when the stick is centred. Elevator commands angle of attack; control power falls at low speed (q = ½ρV²).`;
 
   // ------------------------------------------------------------------ recorder
@@ -479,51 +544,65 @@ function startSim(THREE, host, sim, D, setStateValue) {
 
   // ------------------------------------------------------------------ instruments (2D canvas)
   const ic = $("inst"), ictx = ic.getContext("2d");
+  const IDPR = Math.min(DEV_DPR, 2);   // instrument canvas drawn at device resolution (crisp text on Retina)
+  let instW = 0, instH = 0;
   function gauge(cx, cy, R, val, vmin, vmax, label, unit, dec, redFrom) {
-    const g = ictx; g.save(); g.translate(cx, cy);
+    const g = ictx, k = R / 46; g.save(); g.translate(cx, cy);
     g.fillStyle = "#0b1526"; g.strokeStyle = "#2a4560"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R, 0, 2 * Math.PI); g.fill(); g.stroke();
     const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
-    if (redFrom !== undefined) { g.strokeStyle = "rgba(255,70,70,.8)"; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, R - 5, a0 + (a1 - a0) * (redFrom - vmin) / (vmax - vmin), a1); g.stroke(); }
-    g.strokeStyle = "#7fa6c4"; g.lineWidth = 1.2;
-    for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10; g.beginPath(); g.moveTo(Math.cos(a) * (R - 8), Math.sin(a) * (R - 8)); g.lineTo(Math.cos(a) * (R - 2), Math.sin(a) * (R - 2)); g.stroke(); }
+    if (redFrom !== undefined) { g.strokeStyle = "rgba(255,70,70,.8)"; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, R - 5, a0 + (a1 - a0) * Math.min(1, Math.max(0, (redFrom - vmin) / (vmax - vmin))), a1); g.stroke(); }
+    g.strokeStyle = "#7fa6c4"; g.lineWidth = 1.2; g.beginPath();
+    for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10; g.moveTo(Math.cos(a) * (R - 8), Math.sin(a) * (R - 8)); g.lineTo(Math.cos(a) * (R - 2), Math.sin(a) * (R - 2)); }
+    g.stroke();
     const f = Math.min(1, Math.max(0, (val - vmin) / (vmax - vmin))), a = a0 + (a1 - a0) * f;
     g.strokeStyle = "#38c6f4"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * (R - 10), Math.sin(a) * (R - 10)); g.stroke();
-    g.fillStyle = "#9fb3c8"; g.font = "10px sans-serif"; g.textAlign = "center"; g.fillText(label, 0, -R * 0.35);
-    g.fillStyle = "#fff"; g.font = "bold 13px sans-serif"; g.fillText(fmt(val, dec), 0, R * 0.45); g.fillStyle = "#9fb3c8"; g.font = "9px sans-serif"; g.fillText(unit, 0, R * 0.68);
+    g.fillStyle = "#9fb3c8"; g.font = `${Math.max(8, Math.round(10 * k))}px sans-serif`; g.textAlign = "center"; g.fillText(label, 0, -R * 0.35);
+    g.fillStyle = "#fff"; g.font = `bold ${Math.max(10, Math.round(13 * k))}px sans-serif`; g.fillText(fmt(val, dec), 0, R * 0.45);
+    g.fillStyle = "#9fb3c8"; g.font = `${Math.max(8, Math.round(9 * k))}px sans-serif`; g.fillText(unit, 0, R * 0.68);
     g.restore();
   }
   function attitude(cx, cy, R) {
     const g = ictx; g.save(); g.translate(cx, cy); g.beginPath(); g.arc(0, 0, R, 0, 2 * Math.PI); g.clip();
     g.rotate(-s.phi); const off = s.th * R * 1.6;
     g.fillStyle = "#2d6fb0"; g.fillRect(-2 * R, -2 * R + off, 4 * R, 2 * R); g.fillStyle = "#7a5230"; g.fillRect(-2 * R, off, 4 * R, 2 * R);
-    g.strokeStyle = "#fff"; g.lineWidth = 1; for (let k = -2; k <= 2; k++) if (k) { g.beginPath(); g.moveTo(-12, off - k * 0.1745 * R * 1.6); g.lineTo(12, off - k * 0.1745 * R * 1.6); g.stroke(); }
+    g.strokeStyle = "#fff"; g.lineWidth = 1; g.beginPath(); for (let k = -2; k <= 2; k++) if (k) { g.moveTo(-12, off - k * 0.1745 * R * 1.6); g.lineTo(12, off - k * 0.1745 * R * 1.6); } g.stroke();
     g.restore(); g.save(); g.translate(cx, cy);
     g.strokeStyle = "#ffb020"; g.lineWidth = 3; g.beginPath(); g.moveTo(-R * 0.55, 0); g.lineTo(-R * 0.15, 0); g.lineTo(0, 6); g.lineTo(R * 0.15, 0); g.lineTo(R * 0.55, 0); g.stroke();
     g.strokeStyle = "#2a4560"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R, 0, 2 * Math.PI); g.stroke();
     g.fillStyle = "#9fb3c8"; g.font = "10px sans-serif"; g.textAlign = "center"; g.fillText("ATTITUDE", 0, R + 12); g.restore();
   }
+  // gauges in display order with a priority (1 = always shown); narrow windows drop the lowest priorities instead of clipping
+  const GAUGES = [
+    [1, (x, y, R) => gauge(x, y, R, out.V, 0, 40, "AIRSPEED", "m/s", 1)],
+    [1, (x, y, R) => attitude(x, y, R)],
+    [1, (x, y, R) => gauge(x, y, R, s.y, 0, 400, "ALTITUDE", "m (MSL+field)", 0)],
+    [3, (x, y, R) => gauge(x, y, R, out.vs, -10, 10, "VERT SPEED", "m/s", 1)],
+    [4, (x, y, R) => gauge(x, y, R, ((s.psi * 180 / Math.PI) % 360 + 360) % 360, 0, 360, "HEADING", "deg", 0)],
+    [1, (x, y, R) => gauge(x, y, R, out.tau * 100, 0, 100, "THROTTLE", "%", 0)],
+    [3, (x, y, R) => gauge(x, y, R, out.I, 0, P.I_esc_max * 1.25, "CURRENT", "A", 1, P.I_esc_max)],
+    [1, (x, y, R) => gauge(x, y, R, s.soc * 100, 0, 100, "BATTERY", "% SOC", 0)],
+    [2, (x, y, R) => gauge(x, y, R, s.Tb - K0, 0, 90, "BATT TEMP", "°C", 1, P.T_lim_b)],
+    [2, (x, y, R) => gauge(x, y, R, s.Tm - K0, 0, 150, "MOTOR TEMP", "°C", 1, P.T_lim_m)],
+    [2, (x, y, R) => gauge(x, y, R, s.Te - K0, 0, 130, "ESC TEMP", "°C", 1, P.T_lim_e)],
+  ];
   function drawInstruments() {
-    const w = ic.clientWidth, h = ic.clientHeight; if (ic.width !== w) { ic.width = w; ic.height = h; }
-    ictx.clearRect(0, 0, w, h);
-    const R = 46, y = h - 62; let x = 60; const dx = 104;
+    const w = instW, h = instH; if (!w || !h) return;
+    ictx.setTransform(IDPR, 0, 0, IDPR, 0, 0); ictx.clearRect(0, 0, w, h);
+    const STATUS_W = 112, MIN_DX = 66;
+    let fit = Math.min(GAUGES.length, Math.floor((w - STATUS_W - 16) / MIN_DX));
+    let maxPri = 4; while (maxPri > 1 && GAUGES.filter(g => g[0] <= maxPri).length > fit) maxPri--;
+    const shown = GAUGES.filter(g => g[0] <= maxPri);
+    const dx = Math.min(104, (w - STATUS_W - 16) / shown.length), R = Math.max(26, Math.min(46, dx * 0.44));
+    const y = h - R - 16; let x = 14 + R;
+    for (const g of shown) { g[1](x, y, R); x += dx; }
     const Vs = Math.sqrt(2 * P.mass * PHYS.G0 / (out.rho * P.S * P.CLmax));
-    gauge(x, y, R, out.V, 0, 40, "AIRSPEED", "m/s", 1); x += dx;
-    attitude(x, y, R); x += dx;
-    gauge(x, y, R, s.y, 0, 400, "ALTITUDE", "m (MSL+field)", 0); x += dx;
-    gauge(x, y, R, out.vs, -10, 10, "VERT SPEED", "m/s", 1); x += dx;
-    gauge(x, y, R, ((s.psi * 180 / Math.PI) % 360 + 360) % 360, 0, 360, "HEADING", "deg", 0); x += dx;
-    gauge(x, y, R, out.tau * 100, 0, 100, "THROTTLE", "%", 0); x += dx;
-    gauge(x, y, R, out.I, 0, P.I_esc_max * 1.25, "CURRENT", "A", 1, P.I_esc_max); x += dx;
-    gauge(x, y, R, s.soc * 100, 0, 100, "BATTERY", "% SOC", 0); x += dx;
-    gauge(x, y, R, s.Tb - K0, 0, 90, "BATT TEMP", "°C", 1, P.T_lim_b); x += dx;
-    gauge(x, y, R, s.Tm - K0, 0, 150, "MOTOR TEMP", "°C", 1, P.T_lim_m); x += dx;
-    gauge(x, y, R, s.Te - K0, 0, 130, "ESC TEMP", "°C", 1, P.T_lim_e); x += dx;
+    const sx = x - R + 8;
     ictx.fillStyle = out.stalled ? "#ff5050" : (out.V < 1.2 * Vs && !s.on_ground ? "#ffb020" : "#5dff9b");
     ictx.font = "bold 11px sans-serif"; ictx.textAlign = "left";
-    ictx.fillText(out.stalled ? "STALL" : (out.V < 1.2 * Vs && !s.on_ground ? "LOW SPEED" : "SPEED OK"), x - 30, y - 30);
+    ictx.fillText(out.stalled ? "STALL" : (out.V < 1.2 * Vs && !s.on_ground ? "LOW SPEED" : "SPEED OK"), sx, y - 30);
     ictx.fillStyle = "#9fb3c8"; ictx.font = "10px sans-serif";
-    ictx.fillText(`Stall ${fmt(Vs)} m/s`, x - 30, y - 14); ictx.fillText(`Flaps ${ctrl.flaps ? "DOWN" : "UP"}`, x - 30, y + 2);
-    ictx.fillText(`Gear ${(!P.retract || ctrl.gear) ? "DOWN" : "UP"}`, x - 30, y + 18); ictx.fillText(`Motor ${ctrl.motor ? "ARMED" : "OFF"}`, x - 30, y + 34);
+    ictx.fillText(`Stall ${fmt(Vs)} m/s`, sx, y - 14); ictx.fillText(`Flaps ${ctrl.flaps ? "DOWN" : "UP"}`, sx, y + 2);
+    ictx.fillText(`Gear ${(!P.retract || ctrl.gear) ? "DOWN" : "UP"}`, sx, y + 18); ictx.fillText(`Motor ${ctrl.motor ? "ARMED" : "OFF"}`, sx, y + 34);
   }
 
   // ------------------------------------------------------------------ HUD text, warnings, Thermal Vision legend & inspector
@@ -542,7 +621,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
       ["Overall η = TV/P_chem", fmt(100 * etaTot, 0) + " %"], ["Energy used", fmt(s.E_chem / 3600, 2) + " Wh"],
       ["Est. RPM (C_P = 0.04)", out.P_shaft > 1 ? fmt(60 * Math.cbrt(out.P_shaft / (0.04 * out.rho * Math.pow(P.D_prop, 5))), 0) : "0"],
       ["Sim time", fmt(s.t, 1) + " s ×" + timeScale + (paused ? " PAUSED" : "")]];
-    $("live").innerHTML = rows.map(r => `<div class="at-row"><span>${r[0]}</span><span>${r[1]}</span></div>`).join("");
+    setHTML($("live"), rows.map(r => `<div class="at-row"><span>${r[0]}</span><span>${r[1]}</span></div>`).join(""));
     const nextR = ringIdx < rings.length ? rings[ringIdx] : null;
     let mb = (M.brief_short ? `<div style="color:#cfe0ee;margin-bottom:4px">${M.brief_short}</div>` : "");
     if (rings.length) mb += `<div class="at-row"><span>Checkpoints</span><span>${ringIdx} / ${rings.length}</span></div>`;
@@ -551,7 +630,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
     if (M.time_limit) mb += `<div class="at-row"><span>Time left</span><span>${fmt(M.time_limit - s.t, 0)} s</span></div>`;
     mb += `<div class="at-row"><span>Camera</span><span>${CAMS[modes.cam]}</span></div>`;
     if (START.mode === "catapult" && launchStep < 0) mb += `<div style="color:#ffb020">Catapult armed: ${fmt((D.launch || {}).v)} m/s available — press SPACE</div>`;
-    $("mtitle").textContent = M.title || "Free Flight"; $("mbody").innerHTML = mb;
+    setHTML($("mtitle"), M.title || "Free Flight"); setHTML($("mbody"), mb);
     // warnings
     const W = [];
     const lim = [["Battery", s.Tb, P.T_lim_b, "I²R heating rises with the square of current; reduce throttle or use a higher-voltage pack / cooling scoop."],
@@ -568,13 +647,13 @@ function startSim(THREE, host, sim, D, setStateValue) {
     if (out.limited) W.push("Battery power-limited (maximum power transfer V_oc²/4R reached)");
     if (out.I > P.I_esc_max) { W.push(`ESC over-current: ${fmt(out.I)} A > ${P.I_esc_max} A rating`); level = level || "amber"; }
     if (s.soc < 0.15 && !START.motor_failed) { W.push(`Battery low: ${fmt(s.soc * 100, 0)} %`); level = level || "amber"; }
-    const wEl = $("warn"); wEl.className = "at-warn " + level; wEl.innerHTML = W.slice(0, 2).join("<br>");
+    const wEl = $("warn"), wCls = "at-warn " + level; if (wEl.className !== wCls) wEl.className = wCls; setHTML(wEl, W.slice(0, 2).join("<br>"));
     // legend
-    $("legend").style.display = modes.thermal ? "block" : "none";
+    const lgd = modes.thermal ? "block" : "none"; if ($("legend").style.display !== lgd) $("legend").style.display = lgd;
     if (modes.thermal) {
       const [a, b] = scaleRange();
-      $("lbar").style.background = `linear-gradient(90deg,${[0, .18, .36, .54, .72, .88, 1].map(f => `rgb(${colormap(f).join(",")}) ${f * 100}%`).join(",")})`;
-      $("lticks").innerHTML = [0, .25, .5, .75, 1].map(f => `<span>${fmt(a + f * (b - a), 0)} °C</span>`).join("");
+      if (!$("lbar").style.background) $("lbar").style.background = `linear-gradient(90deg,${[0, .18, .36, .54, .72, .88, 1].map(f => `rgb(${colormap(f).join(",")}) ${f * 100}%`).join(",")})`;
+      setHTML($("lticks"), [0, .25, .5, .75, 1].map(f => `<span>${fmt(a + f * (b - a), 0)} °C</span>`).join(""));
     }
     // inspector
     if (selected) {
@@ -584,7 +663,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
           : { T: s.Tm, T0: s.Tm0, Q: out.Q_mot, qo: out.qom, hA: out.hm, mc: P.mc_mot, lim: P.T_lim_m, why: "Q_gen = (1 − η_m) P_in", sub: `η_m = ${P.eta_m}, P_in = ${fmt(out.P_shaft / P.eta_m, 0)} W` };
       const dTdt = (d.Q - d.qo) / d.mc;
       const name = { battery: "Battery pack", esc: "ESC", motor: "Motor" }[k];
-      $("info").innerHTML = `<div class="at-title">${name} — lumped energy balance</div>
+      setHTML($("infotext"), `<div class="at-title">${name} — lumped energy balance</div>
         <div class="at-row"><span>Current T / initial T₀</span><span>${fmt(d.T - K0)} / ${fmt(d.T0 - K0)} °C</span></div>
         <div class="at-row"><span>ΔT</span><span>${fmt(d.T - d.T0)} K</span></div>
         <div class="at-row"><span>Heat generated Q_gen</span><span>${fmt(d.Q, 2)} W</span></div>
@@ -595,9 +674,9 @@ function startSim(THREE, host, sim, D, setStateValue) {
         ${d.why}: ${d.sub}<br>
         ${fmt(d.mc, 0)} J/K · dT/dt = ${fmt(d.Q, 2)} − ${fmt(d.hA, 3)} × (${fmt(d.T - K0)} − ${fmt(out.T_amb - K0)}) = <b style="color:#ffd84a">${fmt(d.Q - d.qo, 2)} W</b><br>
         ⇒ dT/dt = <b style="color:#38c6f4">${fmt(dTdt * 60, 2)} K/min</b>; steady value T_ss = T∞ + Q_gen/hA = ${fmt(out.T_amb - K0 + d.Q / d.hA)} °C, τ = mc/hA = ${fmt(d.mc / d.hA, 0)} s<br>
-        ${dTdt > 0.0005 ? "Temperature is RISING because heat is generated faster than convection removes it." : (dTdt < -0.0005 ? "Temperature is FALLING: convection removes more heat than is generated." : "Near steady state: generation ≈ rejection.")}</div>
-        <canvas data-k="spark"></canvas>`;
-      const sc = $("info").querySelector("canvas"), g = sc.getContext("2d"); sc.width = sc.clientWidth; sc.height = 70;
+        ${dTdt > 0.0005 ? "Temperature is RISING because heat is generated faster than convection removes it." : (dTdt < -0.0005 ? "Temperature is FALLING: convection removes more heat than is generated." : "Near steady state: generation ≈ rejection.")}</div>`);
+      const sc = $("spark"), g = sc.getContext("2d"), scw = Math.max(1, sc.clientWidth);
+      if (sc.width !== scw) { sc.width = scw; sc.height = 70; } else g.clearRect(0, 0, sc.width, sc.height);
       const arr = k === "battery" ? thermHist.b : k === "esc" ? thermHist.e : thermHist.m;
       if (arr.length > 1) {
         const lo = Math.min(...arr, d.lim) - 2, hi = Math.max(...arr, d.lim) + 2, X = (i) => i / (arr.length - 1) * sc.width, Y = (v) => sc.height - (v - lo) / (hi - lo) * sc.height;
@@ -612,15 +691,22 @@ function startSim(THREE, host, sim, D, setStateValue) {
   for (const k of ["battery", "esc", "motor"]) { const el = document.createElement("div"); el.className = "at-tag"; host.appendChild(el); tags[k] = el; }
 
   // ------------------------------------------------------------------ visuals per frame
-  const tmpV = new THREE.Vector3();
+  const tmpV = new THREE.Vector3(), _fwd = new THREE.Vector3(), _tgt = new THREE.Vector3(), _flat = new THREE.Vector3(),
+    _want = new THREE.Vector3(), _up = new THREE.Vector3(), _look = new THREE.Vector3();
+  // write a style property only when its value changed (per-element cache)
+  const setStyle = (el, prop, v) => { const c = el.__sc || (el.__sc = {}); if (c[prop] !== v) { c[prop] = v; el.style[prop] = v; } };
+  let lastGhost = null, hostW = 1, hostH = 1;
+  const ghostMats = [skinMat, accentMat, gearMat];
   function updateVisuals(dtFrame) {
-    ac.position.set(s.x, s.y, s.z); ac.rotation.set(s.th, -s.psi, -s.phi, "YXZ");
+    ac.position.set(RP.x, RP.y, RP.z); ac.rotation.set(RP.th, -RP.psi, -RP.phi, "YXZ");
     prop.rotation.z += Math.min(out.P_shaft / P.P_shaft_max, 1) * dtFrame * 120;
     disk.material.opacity = 0.05 + 0.25 * Math.min(out.P_shaft / P.P_shaft_max, 1);
     gearG.visible = !P.retract || ctrl.gear;
     const ghost = modes.thermal || modes.xray;
-    skinParts.forEach(m => { m.material.opacity = ghost ? 0.13 : 1; m.material.depthWrite = !ghost; });
-    gearMat.opacity = ghost ? 0.25 : 1;
+    if (ghost !== lastGhost) {           // switch the skin to the transparent render path only while it is see-through
+      lastGhost = ghost;
+      for (const m of ghostMats) { m.transparent = ghost; m.opacity = ghost ? (m === gearMat ? 0.25 : 0.13) : 1; m.depthWrite = !ghost; m.needsUpdate = true; }
+    }
     cvBoxes.forEach(b => b.visible = modes.xray);
     // exploded view
     const ex = modes.exploded && ghost ? 1 : 0;
@@ -637,14 +723,14 @@ function startSim(THREE, host, sim, D, setStateValue) {
       const tg = tags[k];
       if (ghost) {
         comps[k].getWorldPosition(tmpV); tmpV.project(camera);
-        const r = canvas.getBoundingClientRect();
         if (tmpV.z < 1) {
-          tg.style.display = "block"; tg.style.left = ((tmpV.x + 1) / 2 * r.width) + "px"; tg.style.top = ((1 - tmpV.y) / 2 * r.height) + "px";
+          setStyle(tg, "display", "block");
+          tg.style.transform = `translate(${((tmpV.x + 1) / 2 * hostW).toFixed(1)}px,${((1 - tmpV.y) / 2 * hostH).toFixed(1)}px) translate(-50%,-120%)`;
           const TC = TT[k] - K0, over = TC > LIM[k], near = TC > LIM[k] - 10;
-          tg.style.borderColor = over ? "#ff3b3b" : near ? "#ffb020" : "#38c6f4";
-          tg.innerHTML = `${{ battery: "Battery", esc: "ESC", motor: "Motor" }[k]} <b>${fmt(TC)} °C</b>`;
-        } else tg.style.display = "none";
-      } else tg.style.display = "none";
+          setStyle(tg, "borderColor", over ? "#ff3b3b" : near ? "#ffb020" : "#38c6f4");
+          setHTML(tg, `${{ battery: "Battery", esc: "ESC", motor: "Motor" }[k]} <b>${fmt(TC)} °C</b>`);
+        } else setStyle(tg, "display", "none");
+      } else setStyle(tg, "display", "none");
     }
     // energy-flow particles: speeds proportional to the modelled power / heat flow
     const vis = ghost;
@@ -667,27 +753,28 @@ function startSim(THREE, host, sim, D, setStateValue) {
     // camera
     const DBGV = S.dbg || "";
     if (DBGV.includes("nocam")) return;
-    const fwd = new THREE.Vector3(Math.sin(s.psi) * Math.cos(s.th), Math.sin(s.th), -Math.cos(s.psi) * Math.cos(s.th));
-    const target = new THREE.Vector3(s.x, s.y, s.z);
+    const fwd = _fwd.set(Math.sin(RP.psi) * Math.cos(RP.th), Math.sin(RP.th), -Math.cos(RP.psi) * Math.cos(RP.th));
+    const target = _tgt.set(RP.x, RP.y, RP.z);
     if (modes.cam === 0) {
-      const flat = new THREE.Vector3(Math.sin(s.psi), 0, -Math.cos(s.psi));
-      const want = target.clone().addScaledVector(flat, -orbit.dist - 0.5).add(new THREE.Vector3(0, 0.9 + orbit.dist * 0.12, 0));
-      camera.position.lerp(want, 1 - Math.pow(0.0015, dtFrame)); camera.lookAt(target.clone().addScaledVector(fwd, 2));
+      _flat.set(Math.sin(RP.psi), 0, -Math.cos(RP.psi));
+      _want.copy(target).addScaledVector(_flat, -orbit.dist - 0.5); _want.y += 0.9 + orbit.dist * 0.12;
+      camera.position.lerp(_want, 1 - Math.pow(0.0015, dtFrame)); camera.lookAt(_look.copy(target).addScaledVector(fwd, 2));
     } else if (modes.cam === 1) {
-      const up = new THREE.Vector3(0, 1, 0).applyEuler(ac.rotation);
-      camera.position.copy(target).addScaledVector(fwd, 0.05).addScaledVector(up, 0.12); camera.up.copy(up); camera.lookAt(target.clone().addScaledVector(fwd, 10).addScaledVector(up, 0.12));
+      const up = _up.set(0, 1, 0).applyEuler(ac.rotation);
+      camera.position.copy(target).addScaledVector(fwd, 0.05).addScaledVector(up, 0.12); camera.up.copy(up);
+      camera.lookAt(_look.copy(target).addScaledVector(fwd, 10).addScaledVector(up, 0.12));
     } else {
       const d = modes.cam === 3 ? Math.min(orbit.dist, 2.2) : orbit.dist * 3;
-      camera.position.set(s.x + d * Math.cos(orbit.pitch) * Math.sin(orbit.yaw), s.y + d * Math.sin(orbit.pitch), s.z + d * Math.cos(orbit.pitch) * Math.cos(orbit.yaw));
+      camera.position.set(RP.x + d * Math.cos(orbit.pitch) * Math.sin(orbit.yaw), RP.y + d * Math.sin(orbit.pitch), RP.z + d * Math.cos(orbit.pitch) * Math.cos(orbit.yaw));
       camera.up.set(0, 1, 0); camera.lookAt(target);
     }
     if (modes.cam !== 1) camera.up.set(0, 1, 0);
     // next ring highlight
     rings.forEach((r, i) => { if (!r.passed) r.mesh.material.color.set(i === ringIdx ? 0xffb020 : 0x38c6f4); r.mesh.rotation.z += dtFrame * 0.3; });
-    if (!DBGV.includes("noknob")) lknob.style.top = (14 + (1 - ctrl.throttle) * (lever.clientHeight - 28) - 11) + "px";
-    sknob.style.left = (43 + (ctrl.aileron) * 40) + "px"; sknob.style.top = (43 - (ctrl.elevator) * 40) + "px";
-    scene.fog.far = modes.thermal ? 1800 : 3200;
-    scene.background = modes.thermal ? new THREE.Color(0x0a0f1e) : SKY;
+    if (!DBGV.includes("noknob")) setStyle(lknob, "top", Math.round(14 + (1 - ctrl.throttle) * (210 - 28) - 11) + "px");
+    setStyle(sknob, "left", Math.round(43 + ctrl.aileron * 40) + "px"); setStyle(sknob, "top", Math.round(43 - ctrl.elevator * 40) + "px");
+    scene.fog.far = modes.thermal ? Math.min(1800, Q.fog) : Q.fog;
+    scene.background = modes.thermal ? THERMAL_BG : SKY;
   }
 
   // ------------------------------------------------------------------ replay mode (from Python samples)
@@ -712,29 +799,86 @@ function startSim(THREE, host, sim, D, setStateValue) {
   reset();
   if (REPLAY) { replayState(0); }
   else out = PHYS.step(JSON.parse(JSON.stringify(s)), { throttle: 0 }, P, ENV, 0);
-  let last = performance.now(), raf = 0, frames = 0;
+  let last = performance.now(), raf = 0, frames = 0, disposed = false, detached = 0, onScreen = true, sizeDirty = true;
+  let panelT = 0, instT = 0;
+  const loopId = {}; LOOPS.add(loopId); loopCount();
+  const ro = new ResizeObserver(() => { sizeDirty = true; }); ro.observe(host);
+  const io = new IntersectionObserver((e) => { onScreen = e[e.length - 1].isIntersecting; }, { threshold: 0.01 }); io.observe(host);
+  function applySize() {
+    sizeDirty = false;
+    hostW = host.clientWidth || 1; hostH = host.clientHeight || 1;
+    renderer.setSize(hostW, hostH, false); camera.aspect = hostW / hostH; camera.updateProjectionMatrix();
+    instW = ic.clientWidth; instH = ic.clientHeight;
+    ic.width = Math.round(instW * IDPR); ic.height = Math.round(instH * IDPR);
+  }
+  const MAX_STEPS = 40;                  // at most 40 physics steps per frame; any excess sim time is dropped, never queued
+  const SCALE_MIN = 0.75, SCALE_MAX = Math.min(DEV_DPR, 2);
+  function setScale(v) { renderScale = Math.round(Math.min(SCALE_MAX, Math.max(SCALE_MIN, v)) * 100) / 100; renderer.setPixelRatio(renderScale); sizeDirty = true; }
+  function everySecond(now) {
+    const secs = (now - diag.t0) / 1000;
+    diag.fps = (frames - diag.f0) / secs; diag.steps = (stepIdx - diag.st0) / secs;
+    diag.t0 = now; diag.f0 = frames; diag.st0 = stepIdx;
+    const w = diag.win.slice().sort((x, y) => x - y); diag.p95 = w.length ? w[Math.floor(0.95 * (w.length - 1))] : 0;
+    diag.cpu = diag.cpuWin.length ? diag.cpuWin.reduce((x, y) => x + y, 0) / diag.cpuWin.length : 0; diag.cpuWin.length = 0;
+    // Automatic quality: lower the render resolution when the measured frame rate stays below 50 fps,
+    // raise it again only after a long run of smooth frames (no oscillation).
+    if (AUTO && onScreen && document.visibilityState === "visible") {
+      if (diag.fps < 50) { diag.bad++; diag.good = 0; } else if (diag.fps >= 57) { diag.good++; diag.bad = 0; } else { diag.good = 0; diag.bad = 0; }
+      if (diag.bad >= 2 && renderScale > SCALE_MIN) { setScale(renderScale - 0.25); diag.bad = 0; diag.lastDown = now; }
+      else if (diag.good >= 8 && renderScale < SCALE_MAX && now - (diag.lastDown || -1e9) > 20000) { setScale(renderScale + 0.25); diag.good = 0; }
+    }
+    if (diag.show) {
+      const info = renderer.info;
+      setHTML($("fps"), `${diag.fps.toFixed(0)} fps · p95 frame ${diag.p95.toFixed(1)} ms · JS ${diag.cpu.toFixed(1)} ms/frame · ` +
+        `${AUTO ? "Automatic" : Q.label} @ ${renderScale.toFixed(2)}× · ${info.render.calls} draw calls · ${(info.render.triangles / 1000).toFixed(0)}k tris · ` +
+        `physics ${diag.steps.toFixed(0)} steps/s${diag.dropped > 0.05 ? ` · ${diag.dropped.toFixed(1)} s skipped` : ""} · loops ${loopCount()}`);
+    }
+  }
   function frame(now) {
-    const dtF = Math.min(0.1, (now - last) / 1000); last = now; frames++;
-    const w = host.clientWidth, h = host.clientHeight;
-    if (canvas.width !== Math.floor(w * renderer.getPixelRatio())) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+    if (disposed) return;
+    if (!host.isConnected) { if (++detached > 20) { sim.dispose(); return; } } else detached = 0;   // left the page: stop for good
+    const rawMs = now - last; const dtF = Math.min(0.1, rawMs / 1000); last = now; frames++;
+    const c0 = performance.now();
+    diag.win.push(rawMs); if (diag.win.length > 120) diag.win.shift();
+    if (sizeDirty) applySize();
     if (REPLAY) {
       if (!paused) { rpT += dtF * timeScale; if (rpT > REPLAY.t[REPLAY.t.length - 1]) rpT = 0; $("scrubin").value = Math.round(rpT / REPLAY.t[REPLAY.t.length - 1] * 1000); }
-      replayState(rpT);
+      replayState(rpT); snapPrev(); blendPose(1);
     } else if (!paused && !ended) {
       acc += dtF * timeScale; let n = 0;
-      while (acc >= PHYS.DT && n < 40) { physicsStep(); acc -= PHYS.DT; n++; if (ended) break; }
-    }
+      while (acc >= PHYS.DT && n < MAX_STEPS) { snapPrev(); physicsStep(); acc -= PHYS.DT; n++; if (ended) break; }
+      if (acc >= PHYS.DT) { diag.dropped += acc; acc = 0; }
+      blendPose(Math.min(1, acc / PHYS.DT));
+    } else blendPose(1);
     const DBG = S.dbg || "";
     if (!DBG.includes("novis")) updateVisuals(dtF);
-    if (frames % 6 === 0 && !DBG.includes("nopanel")) { updatePanels(); }
-    if (!DBG.includes("noinst")) drawInstruments();
-    if (!DBG.includes("norender")) renderer.render(scene, camera);
-    host.dataset.frames = frames; host.dataset.t = s.t.toFixed(3); host.dataset.alt = s.y.toFixed(2); host.dataset.v = (out.V || 0).toFixed(2);
+    panelT += rawMs; if (panelT >= Q.panelMs && !DBG.includes("nopanel")) { panelT = 0; updatePanels(); }
+    instT += rawMs; if (instT >= 1000 / Q.instHz && !DBG.includes("noinst")) { instT = 0; drawInstruments(); }
+    if (onScreen && !DBG.includes("norender")) renderer.render(scene, camera);
+    diag.cpuWin.push(performance.now() - c0);
+    if (now - diag.t0 >= 1000) everySecond(now);
+    if (frames % 15 === 0) { host.dataset.frames = frames; host.dataset.t = s.t.toFixed(3); host.dataset.alt = s.y.toFixed(2); host.dataset.v = (out.V || 0).toFixed(2); }
     raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);
   refreshBtns(); host.focus({ preventScroll: true });
+  showFps(diag.show);
   // test hook (used by the automated browser tests)
-  host.__api = { state: () => s, out: () => out, ctrl: () => ctrl, end: endFlight, fire: fireCatapult, modes };
-  sim.dispose = () => { AC.abort(); cancelAnimationFrame(raf); renderer.dispose(); Object.values(tags).forEach(t => t.remove()); $("btns").innerHTML = ""; };
+  host.__api = { state: () => s, out: () => out, ctrl: () => ctrl, end: endFlight, fire: fireCatapult, modes,
+    diag: () => ({ fps: +diag.fps.toFixed(1), p95_ms: +diag.p95.toFixed(1), js_ms: +diag.cpu.toFixed(2), frames, quality: AUTO ? "auto" : QK,
+      scale: renderScale, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geometries: renderer.info.memory.geometries,
+      textures: renderer.info.memory.textures, steps_per_s: +diag.steps.toFixed(1), dropped_s: +diag.dropped.toFixed(2), loops: loopCount() }) };
+  // full teardown: stop the loop, release every listener/observer and all GPU buffers, then the WebGL context itself
+  sim.dispose = () => {
+    if (disposed) return; disposed = true;
+    AC.abort(); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
+    scene.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      const mm = o.material; if (mm) (Array.isArray(mm) ? mm : [mm]).forEach((m) => { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); });
+    });
+    renderer.renderLists.dispose(); renderer.dispose(); renderer.forceContextLoss();
+    LOOPS.delete(loopId); loopCount();
+    Object.values(tags).forEach(t => t.remove()); $("btns").innerHTML = ""; showFps(false); $("focus").style.display = "none";
+    for (const k of ["mbody", "live", "warn", "infotext", "lticks"]) { const el = $(k); htmlCache.delete(el); }
+  };
 }

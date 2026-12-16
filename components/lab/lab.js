@@ -32,11 +32,14 @@ export default function (component) {
     const st = document.createElement("style"); st.textContent = CSS; parentElement.appendChild(st);
     root = document.createElement("div"); root.className = "lab"; parentElement.appendChild(root); root.__s = {};
   }
-  if (!data || !data.series) return;
-  if (root.__s.sid === data.sid) return;
+  // Streamlit calls the returned function on unmount (page navigation); stop only if the animator really left the page
+  const cleanup = () => setTimeout(() => { if (!root.isConnected && root.__s.stop) { root.__s.stop(); root.__s.sid = null; } }, 250);
+  if (!data || !data.series) return cleanup;
+  if (root.__s.sid === data.sid) return cleanup;
   root.__s.sid = data.sid;
   if (root.__s.stop) root.__s.stop();
   build(root, data);
+  return cleanup;
 }
 
 function el(tag, attrs = {}, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
@@ -142,7 +145,10 @@ function build(root, D) {
   const Pmax = Math.max(D.P_gauge_max || 0, ...S.P) * 1.1;
   const mdotMax = Math.max(...S.m_in, 1e-9), WMax = Math.max(...S.W_elec, 1e-9), QacMax = Math.max(...S.Q_ac.map(Math.abs), 1e-9), QwMax = Math.max(...S.Q_wall.map(Math.abs), 1e-9);
   let last = performance.now(), raf = 0, ang = 0;
+  let det = 0;
   function frame(now) {
+    if (stopped) return;
+    if (!root.isConnected) { if (++det > 20) { root.__s.stop(); return; } } else det = 0;   // left the page: stop for good
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (playing) { t += dt * speed; if (t > tEnd) { t = tEnd; playing = false; bPlay.textContent = "Play"; } scrub.value = Math.round(t / tEnd * 1000); }
     const P = at("P", t), T = at("T", t), m = at("m", t), T2 = at("T2", t), T3 = at("T3", t), mi = at("m_in", t), me = at("m_out", t);
@@ -199,10 +205,13 @@ function build(root, D) {
         <span class="eq">dU/dt = Q̇ − Ẇ + ṁ_i h_i − ṁ_e h_e</span>, Ẇ = 0 (rigid)<br>= ${f1(Qw, 2)} + ${f1(mi * 1004 * T3, 1)} − ${f1(me * 1004 * T, 1)} = <b>${f1(Qw + mi * 1004 * T3 - me * 1004 * T, 1)} W</b><br>
         <span class="eq">P = m R T / V</span> = ${f1(m * 1000, 2)}e-3 × 287 × ${f1(T, 1)} / ${D.V} = <b>${f1(P / 1000, 1)} kPa</b><br>
         <i>Flow vs storage:</i> entering air carries h = u + Pv; stored air holds only u, so the flow work Pv heats the tank (k T_i effect).`;
-      info.innerHTML = h; info.querySelector("#xx").onclick = () => { selected = null; info.style.display = "none"; };
+      if (info.__h !== h) { info.__h = h; info.innerHTML = h; info.querySelector("#xx").onclick = () => { selected = null; info.__h = null; info.style.display = "none"; }; }
     }
     if (!(D.dbg || "").includes("noloop")) raf = requestAnimationFrame(frame);
   }
+  const LOOPS = (window.__AT_LOOPREG = window.__AT_LOOPREG || new Set()), loopId = {};
+  LOOPS.add(loopId); window.__AT_LOOPS = LOOPS.size;
+  let stopped = false;
   raf = requestAnimationFrame(frame);
-  root.__s.stop = () => cancelAnimationFrame(raf);
+  root.__s.stop = () => { if (stopped) return; stopped = true; cancelAnimationFrame(raf); LOOPS.delete(loopId); window.__AT_LOOPS = LOOPS.size; };
 }

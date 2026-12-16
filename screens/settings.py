@@ -14,8 +14,18 @@ with c1:
     S["invert"] = st.toggle("Invert pitch (UP arrow = nose up)", S.get("invert", False),
                             help="Default is aircraft convention: pull back (DOWN arrow) = nose up.")
     S["assist"] = st.toggle("Beginner assist (auto-level wings when the stick is centred)", S.get("assist", True))
-    S["quality"] = st.radio("3D graphics quality", ["high", "low"], index=["high", "low"].index(S.get("quality", "high")),
-                            horizontal=True, help="Low: fewer trees, coarser terrain, no anti-aliasing (for older laptops).")
+    st.markdown("#### Graphics")
+    QOPT = {"auto": "Automatic", "performance": "Performance", "balanced": "Balanced", "high": "High"}
+    q0 = {"low": "performance"}.get(S.get("quality", "auto"), S.get("quality", "auto"))
+    S["quality"] = st.radio("3D graphics quality", list(QOPT), index=list(QOPT).index(q0 if q0 in QOPT else "auto"),
+                            format_func=QOPT.get, horizontal=True,
+                            help="Automatic watches the measured frame rate and lowers the render resolution when it stays "
+                                 "below 50 fps. Performance: coarse terrain, fewer trees and clouds, 1× resolution. Balanced: "
+                                 "medium detail, 1.5×. High: full detail, anti-aliasing, up to 2× (Retina). The physics is "
+                                 "identical in every mode: it always runs at a fixed 120 steps per second.")
+    S["show_fps"] = st.toggle("Show the frame-rate / performance readout in the simulator", S.get("show_fps", False),
+                              help="You can also press I in the simulator. It shows measured frames per second, frame "
+                                   "time, draw calls, render resolution and the number of running animation loops.")
 with c2:
     st.markdown("#### Thermal Vision colour scale")
     S["thermal_scale"] = st.radio("Scale", ["fixed", "auto"], index=["fixed", "auto"].index(S.get("thermal_scale", "fixed")),
@@ -32,6 +42,7 @@ st.markdown("""
 | B (hold) | wheel brakes | P | pause |
 | F | flaps | R | reset |
 | G | gear (retractable only) | H | help |
+| I | frame-rate / performance readout | | |
 | E | arm / disarm motor | SPACE | fire catapult |
 """)
 st.markdown("#### Save / load your session")

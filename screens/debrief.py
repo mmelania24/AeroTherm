@@ -47,7 +47,7 @@ with tabs[0]:
                                                  "throttle", "I", "V_t", "P_chem", "P_shaft", "T", "D", "Q_batt", "Q_esc",
                                                  "Q_mot", "qob", "qoe", "qom", "T_amb", "rho", "E_chem", "alpha")}
     flight_sim(sid=f"replay-{rec['id']}", params=p, env=rec["env"], start=rec["start"], mission=rec["mission_def"],
-               launch=rec["launch"], settings=dict(invert=ss.settings.get("invert", False), quality=ss.settings.get("quality", "high"),
+               launch=rec["launch"], settings=dict(invert=ss.settings.get("invert", False), quality=ss.settings.get("quality", "auto"),
                              thermal_scale=ss.settings.get("thermal_scale", "fixed"), t_min=ss.settings.get("t_min", 0),
                              t_max=ss.settings.get("t_max", 120)),
                replay=rp, key=f"replay_{rec['id']}")

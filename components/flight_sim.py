@@ -10,8 +10,13 @@ import streamlit as st
 _DIR = Path(__file__).parent / "flight"
 
 
-@st.cache_resource
-def _component():
+def _version() -> float:
+    """Source-file timestamp: an edited JS file re-registers the component without a server restart."""
+    return max((_DIR / f).stat().st_mtime for f in ("physics.js", "main.js"))
+
+
+@st.cache_resource(max_entries=1)
+def _component(version: float = 0.0):
     js = (_DIR / "physics.js").read_text() + "\n" + (_DIR / "main.js").read_text()
     return st.components.v2.component("aerotherm_flight_sim", js=js, html="<div></div>", isolate_styles=True)
 
@@ -31,5 +36,5 @@ def flight_sim(*, sid: str, params: dict, env: dict, start: dict, mission: dict 
                launch: dict | None = None, settings: dict | None = None, replay: dict | None = None, key: str = "flight"):
     data = _clean(dict(sid=sid, p=params, env=env, start=start, mission=mission or {}, launch=launch or {},
                        settings=settings or {}, replay=replay))
-    res = _component()(data=data, key=key, on_flight_log_change=lambda: None)
+    res = _component(_version())(data=data, key=key, on_flight_log_change=lambda: None)
     return getattr(res, "flight_log", None) if res is not None else None
