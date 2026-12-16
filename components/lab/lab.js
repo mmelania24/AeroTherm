@@ -114,8 +114,8 @@ function build(root, D) {
   txt(g, 965, 292, "LAUNCH / VENT VALVE", { "text-anchor": "middle", fill: "#9fb3c8", "font-size": 11, "letter-spacing": ".08em" });
   const tVent = txt(g, 965, 272, "", { fill: "#6ec8ff", "font-size": 12, "text-anchor": "middle" });
   // stream state labels
-  const tS1 = txt(g, 35, 205, "", { fill: "#6ec8ff", "font-size": 12 }), tS2 = txt(g, 262, 205, "", { fill: "#6ec8ff", "font-size": 12 }), tS3 = txt(g, 540, 205, "", { fill: "#6ec8ff", "font-size": 12 });
-  txt(g, 35, 190, "① inlet", { fill: "#9fb3c8", "font-size": 11 }); txt(g, 262, 190, "② comp. exit", { fill: "#9fb3c8", "font-size": 11 }); txt(g, 540, 190, "③ line", { fill: "#9fb3c8", "font-size": 11 });
+  const tS1 = txt(g, 35, 205, "", { fill: "#6ec8ff", "font-size": 12 }), tS2 = txt(g, 270, 205, "", { fill: "#6ec8ff", "font-size": 11.5 }), tS3 = txt(g, 548, 205, "", { fill: "#6ec8ff", "font-size": 12 });
+  txt(g, 35, 190, "① inlet", { fill: "#9fb3c8", "font-size": 11 }); txt(g, 270, 190, "② comp. exit", { fill: "#9fb3c8", "font-size": 11 }); txt(g, 548, 190, "③ line", { fill: "#9fb3c8", "font-size": 11 });
   // ---------------- instrument panel (dial gauges + status lamps), values from the solver series
   el("rect", { x: 8, y: 468, width: 1084, height: 92, rx: 10, fill: "#0a1424", stroke: "rgba(56,198,244,.35)" }, g);
   const arcPath = (r, f0, f1) => { const a0 = (-225 + 270 * f0) * Math.PI / 180, a1 = (-225 + 270 * f1) * Math.PI / 180;

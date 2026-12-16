@@ -16,12 +16,13 @@ from components.flight_sim import flight_sim
 from engine.replay import KEYS
 from viz.format import badges, kpi_row, K0
 from viz.math_panels import lumped_math
-from viz.plots import line, config as pcfg
+from viz.plots import line, config as pcfg, sankey_tint
 
 ss = st.session_state
 ui.page_header("Flight Debrief", "See how your flight went, where the energy went, and what one change would do.", icon="")
-st.markdown(badges("trans", "sssf", "course") + "&nbsp; Every flight is logged in the browser and **replayed step by step "
-            "in Python** (engine/flight.py); everything below comes from that authoritative replay.", unsafe_allow_html=True)
+if ui.eng():                     # engineering context line; Beginner mode keeps the header short
+    st.markdown(badges("trans", "sssf", "course") + "&nbsp; Every flight is logged in the browser and **replayed step by step "
+                "in Python** (engine/flight.py); everything below comes from that authoritative replay.", unsafe_allow_html=True)
 
 
 def flight_sankey(st_):
@@ -31,7 +32,7 @@ def flight_sankey(st_):
     fig = go.Figure(go.Sankey(node=dict(label=lab, color=["#ffb020", "#ff6a4a", "#ff6a4a", "#ff6a4a", "#38c6f4", "#5dff9b", "#c9a0ff"], pad=18),
                               link=dict(source=[0, 0, 0, 0, 4, 4], target=[1, 2, 3, 4, 5, 6],
                                         value=[Qb / 3600, Qe / 3600, Qm / 3600, W_sh / 3600, E_T / 3600, E_pl / 3600])))
-    fig.update_layout(title="Where the battery's energy went (Wh)", height=330)
+    sankey_tint(fig).update_layout(title="Where the battery's energy went (Wh)", height=330)
     return fig
 
 
@@ -252,7 +253,7 @@ if "Energy" in T:
         fig = go.Figure(go.Sankey(node=dict(label=lab, color=["#ffb020", "#ff6a4a", "#ff6a4a", "#ff6a4a", "#38c6f4", "#5dff9b", "#c9a0ff"], pad=18),
                                   link=dict(source=[0, 0, 0, 0, 4, 4], target=[1, 2, 3, 4, 5, 6],
                                             value=[max(Qb, 1e-9), max(Qe, 1e-9), max(Qm, 1e-9), max(W_sh, 1e-9), max(E_T, 1e-9), max(E_pl, 1e-9)])))
-        fig.update_layout(title="Where the battery energy went (kJ scale)", height=360)
+        sankey_tint(fig).update_layout(title="Where the battery energy went (kJ scale)", height=360)
         st.plotly_chart(fig, config=pcfg(), width="stretch")
         # whole-aircraft mechanical ledger
         m = p["mass"]

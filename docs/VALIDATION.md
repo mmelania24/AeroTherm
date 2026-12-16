@@ -1,6 +1,6 @@
 # AEROTHERM — Validation Report
 
-*Generated automatically by `scripts/make_validation_md.py` from a live run of `engine.validation.run_all()` (51/51 checks passed, 2.7 s).*
+*Generated automatically by `scripts/make_validation_md.py` from a live run of `engine.validation.run_all()` (51/51 checks passed, 2.6 s).*
 
 ## Tolerance policy
 

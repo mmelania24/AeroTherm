@@ -16,8 +16,22 @@ pio.templates["aerotherm"] = go.layout.Template(
         legend=dict(bgcolor="rgba(10,18,32,0.6)", bordercolor="#2a4560", borderwidth=1),
         margin=dict(l=60, r=20, t=50, b=50),
         hoverlabel=dict(bgcolor="#0c1626"),
-    ))
+    ),
+    # Sankey node labels: plain light text (Plotly's default halo smears on the dark background)
+    data=dict(sankey=[go.Sankey(textfont=dict(color="#e6edf3", size=13, shadow="none"))]))
 pio.templates.default = "aerotherm"
+
+
+def sankey_tint(fig, alpha: float = 0.38):
+    """Colour each Sankey link like its source node (translucent) so every energy path can be followed by eye."""
+    for tr in fig.data:
+        cols, src = tr.node.color, tr.link.source
+        if cols and src is not None:
+            def rgba(h):
+                h = h.lstrip("#")
+                return f"rgba({int(h[0:2], 16)},{int(h[2:4], 16)},{int(h[4:6], 16)},{alpha})"
+            tr.link.color = [rgba(cols[i]) for i in src]
+    return fig
 
 
 def line(x, ys: dict, title, xlabel, ylabel, height=330, dash=None, secondary=None, hlines=None, vlines=None):

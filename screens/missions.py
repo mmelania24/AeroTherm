@@ -11,9 +11,10 @@ from viz.format import badges
 ss = st.session_state
 ui.page_header("Campaign", "Seven chapters as the newest engineer on the team. Each mission tests your aircraft and your "
                "thermodynamics.", icon="")
-st.markdown(badges("sssf", "trans", "course") + "&nbsp; Scores come from the real model outputs (efficiency, thermal margin, energy, "
-            "landing quality). Thresholds were set from verified simulation runs (investigations/verify_missions.py).",
-            unsafe_allow_html=True)
+if ui.eng():                     # engineering context line; Beginner mode keeps the header short
+    st.markdown(badges("sssf", "trans", "course") + "&nbsp; Scores come from the real model outputs (efficiency, thermal margin, energy, "
+                "landing quality). Thresholds were set from verified simulation runs (investigations/verify_missions.py).",
+                unsafe_allow_html=True)
 
 ms = mission_list()
 done = sum(1 for m in ss.mission_results.values() if m.get("success"))

@@ -15,6 +15,9 @@ one expensive validation process at a time; preserve physics + assignment requir
 | `p7-lessons` (036d597) | P7 14 interactive lessons, flight pause menu (Esc/P), Beginner HUD, tutorial flight/debrief hooks |
 | `p8-p11` (134253e) | P8 Thermal Vision explanations, P9 campaign storyline + flight coach, P11 debrief summary + change-one-decision re-run |
 | `p10-lab` (d6dcbc9) | P10 Experiment Lab: control console, what-changed explanations, guided experiments, Engineering Details |
+| `p13-demo` (1a9a94d) | P13 Professor demo: ten steps, real pre-configured scenes, live numbers, presenter clock |
+| `p6-memory` (1c16e22) | P6 page headers everywhere, chart legends, bounded flight-recorder memory |
+| `final-deliverables` | Screenshots 01–23 regenerated, report/presentation/code PDF/README/checklist updated, Sankey + label polish |
 
 Restore: `git checkout phase1-checkpoint -- <path>` (single file) or `git stash && git checkout phase1-checkpoint`.
 
@@ -193,17 +196,45 @@ user's real numbers.
 - Summary first (verdict, 8 KPIs, what went well / what limited you, Sankey, next suggestion); "Change one decision"
   re-runs the same control log with one change (`game/whatif.py`); detail tabs behind the Engineering toggle.
 
+## P13 — Professor Demo (done, verified: apptest_demo.py, pw_demo.py)
+- `screens/demo.py`: ten steps (build, trade-offs, Category 6, fly, Thermal Vision, equations, mission, compare,
+  validation, investigations), each with Do / Say callouts, "Set up this scene and open …" (real pre-configured
+  state: demo aircraft added through `game.garage`, lab experiment preset, catapult tank from a real fill), live
+  numbers per scene, Load-the-whole-demo, Switch back to the previous aircraft, presenter clock (`st.fragment`).
+- `viz/cached.py`: bounded shared caches (validation 1, investigations 8, fills 16) used by demo/validation/
+  investigations pages.
+
+## P6 sweep + memory (done, verified: pytest, all-pages AppTest, pw_sweep.py, pw_soak.py)
+- page_header + next_step on every remaining page; badges/context lines only in Engineering mode (flight, debrief,
+  campaign); multi-series chart legends moved below the axis title (pixel-based offset in `viz/plots.line`).
+- Memory: `engine/replay.compact_log` stores the flight input log as a float64 array (143 s flight: 6.01 → 1.18 MB;
+  replay bit-identical, test in `tests/test_whatif.py`); recorder keeps 25 flights; lab cases capped at 50;
+  achievements latched (`ss.ach_latched`); session save/load includes garage and progress (`tests/test_state.py`).
+- Soak (6 rounds: fly → end → debrief → lab change → demo): server RSS 90 MB at start, 217 after round 1, then
+  209–216 MB. After the final screenshot + sweep session (≈ 20 browser sessions incl. 4 flights): 210 MB.
+
+## Final deliverables (done)
+- `scripts/screenshots.py` rewritten for the redesigned UI (each job clicks the real controls; fails loudly):
+  01–18 regenerated (11 Temperatures, 12 Energy, 13 Validation via "Show all engineering tabs"), new 19 lab What
+  Changed (one drag 0.70 → 0.90), 20 guided experiment, 21 Thermal Vision inspector, 22 lesson, 23 Professor Demo.
+- Report (`make_report.py`): Fig. 1 caption for the mid-fill baseline (t = 19.8 s), memory paragraph in §4, §8
+  rewritten for phase 2 with Figs. 11–15 (dynamic figure numbers). 15 figures, 51/51 validation.
+- Presentation: memory bullet on the numerics slide, new "Interactive laboratory" images, new "Learning by doing"
+  slide (14 slides). Code PDF regenerated (13,775 lines; 🔒 and full-width = substituted for printing).
+- README (run, how to play, screens, memory safety, 287 tests), REQUIREMENTS_CHECKLIST (phase-2 rows, solver row
+  corrected to DOP853 rtol 1e-10), docs/VALIDATION.md regenerated (51/51).
+- Polish: Sankey labels without halo + links tinted by source (`viz/plots.sankey_tint`), stick/throttle labels with a
+  dark outline, lab state labels ②/③ moved off the dashed CV borders.
+
 ## Tests
 - `tests/test_garage.py` (14 tests: presets flyable, stats = engine, partial mass = engine mass when complete,
   incomplete builds show no invented numbers, swap deltas = recalculated differences, garage lifecycle).
 - `tests/test_missions_and_studies.py::test_hangar_presets_valid` now reads presets from `game.garage`.
 - `tests/test_lessons.py` (140), `tests/test_whatif.py` (6), `tests/test_labexp.py` (20).
-- pytest: 285 passed (28.7 s, 234 MB peak) at p10-lab. All-pages AppTest: 16 pages, 0 exceptions.
+- pytest: 285 passed (28.7 s, 234 MB peak) at p10-lab; 287 passed (29.4 s, 256 MB peak) at final.
+- All-pages AppTest: 17 pages × both modes (34 runs), 0 exceptions (Engineering mode confirmed applied).
+- Browser sweep (pw_sweep.py): 17 pages, 0 exceptions, 0 clipped buttons, 0 JS errors.
 
-## Next (in the user's priority order)
-1. P13 professor demo: rewrite `screens/demo.py` as 10 steps (~5 min), using `ui.set_mode`; must add a demo aircraft
-   through `game.garage` (never overwrite `ss.build` directly).
-2. P6 sweep: page_header / callouts / next_step on the remaining pages (investigations, validation, tunnel, compare,
-   settings, docs, garage) where missing.
-3. Final: verification pass (pytest, all-pages AppTest, browser checks, FPS re-measure), then report, presentation,
-   screenshots (incl. the missing 12/13), README, REQUIREMENTS_CHECKLIST.
+## Next
+All P1–P13 items and the final deliverables are done. Nothing is published or pushed (no remote). Possible follow-ups
+only if the user asks: FPS re-measure in Safari on the user's machine; deployment (needs explicit permission).

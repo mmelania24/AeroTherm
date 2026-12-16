@@ -33,7 +33,7 @@ WRAP = 118
 # Menlo (macOS) covers the Greek, subscript and math symbols used in the sources; the few glyphs it lacks are
 # replaced for printing only (the source files are not changed).
 SUBST = {"①": "(1)", "②": "(2)", "③": "(3)", "✅": "[ok]", "❌": "[x]", "\ufe0f": "", "🎓": "[learn]",
-         "📼": "[rec]", "🛠": "[tools]", "🧪": "[lab]"}
+         "📼": "[rec]", "🛠": "[tools]", "🧪": "[lab]", "🔒": "[locked]", "＝": "="}
 from reportlab.pdfbase import pdfmetrics  # noqa: E402
 from reportlab.pdfbase.ttfonts import TTFont  # noqa: E402
 try:

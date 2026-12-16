@@ -152,8 +152,11 @@ def main():
                 "Catapult: 6-state ODE (tank m,T; cylinder m,T; shuttle x,v), LSODA with end-of-stroke event",
                 "Balances post-processed by trapezoid integration of saved fluxes, independent of the ODE state",
                 "Flight: browser mirror at 1/120 s for 60 fps control; Python replays the input log authoritatively",
-                "engine/ (no UI) → game/ (missions, scoring) → viz/ → components/ (Three.js, SVG) → screens/"],
-            0.5, 1.7, 12.3, 5, 18)
+                "engine/ (no UI) → game/ (missions, scoring) → viz/ → components/ (Three.js, SVG) → screens/",
+                "Memory bounded by design: solver work limits (2×10⁶ evaluations, 50 segments), fixed-size caches, "
+                "recorder keeps 25 flights as compact arrays (143 s flight log 6.0 → 1.2 MB, replay bit-identical); "
+                "6-round browser soak: server memory levelled at 209–217 MB"],
+            0.5, 1.7, 12.3, 5.4, 17)
 
     # 6 baseline
     s = slide("Baseline charge and launch", "Results")
@@ -224,13 +227,26 @@ def main():
 
     # 12 interactive
     s = slide("Interactive laboratory", "Features")
-    for (fn, x, y) in (("02_hangar.png", 0.5, 1.6), ("06_flight_thermal_vision.png", 6.9, 1.6),
-                       ("07_flight_xray.png", 0.5, 4.5), ("10_debrief_replay.png", 6.9, 4.5)):
+    for (fn, x, y) in (("02_hangar.png", 0.5, 1.6), ("19_lab_what_changed.png", 6.9, 1.6),
+                       ("21_thermal_vision_inspector.png", 0.5, 4.5), ("10_debrief_replay.png", 6.9, 4.5)):
         pic(s, SHOTS / fn, x, y, h=2.75)
-    text(s, "Drag-and-drop hangar · Thermal Vision · Engineering X-Ray control volumes · Recorder with Python replay",
-         0.5, 7.1, 12.3, 0.4, 13, GREY)
+    text(s, "3D drag-and-drop hangar · Lab console with What Changed · Thermal Vision inspector · Debrief from the "
+            "Python replay", 0.5, 7.1, 12.3, 0.4, 13, GREY)
 
-    # 13 conclusions
+    # 13 learning
+    s = slide("Learning by doing: predict, experiment, explain", "Features")
+    pic(s, SHOTS / "20_lab_guided_experiment.png", 0.5, 1.6, h=2.75)
+    pic(s, SHOTS / "22_lesson_explanation.png", 0.5, 4.5, h=2.75)
+    bullets(s, ["Beginner and Engineering modes: one simulation, two levels of explanation",
+                "First assignment (10 steps): each step completes only when the player has done it",
+                "6 guided Lab experiments: the prediction is checked against the simulation, then explained "
+                "with numbers from the two runs",
+                "14 interactive lessons: predict → experiment → observe → understand → challenge",
+                "Campaign of 7 missions; flight coach reacts to the computed state (stall, near a thermal limit)",
+                "Professor Demo: 10 preconfigured scenes, computed live, about 5 minutes"],
+            5.3, 1.7, 7.7, 5.5, 16)
+
+    # 14 conclusions
     s = slide("Conclusions", "Summary")
     bullets(s, ["Stored internal energy is not available work: only "
                 f"{100 * L['eta_launch_energy']:.0f} % of the stored exergy reaches the aircraft as kinetic energy",
@@ -240,7 +256,7 @@ def main():
                 "The cheapest climb is not full throttle: high current raises I²R losses, a slow climb adds drag work",
                 "Limitations: constant cp, lumped temperatures, representative part data, educational flight model, "
                 "no experimental validation",
-                "Live demo: streamlit run app.py → Demo screen (guided 5-minute tour)"], 0.5, 1.7, 12.3, 5.5, 18)
+                "Live demo: streamlit run app.py → Professor Demo (ten steps, about five minutes)"], 0.5, 1.7, 12.3, 5.5, 18)
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     prs.save(OUT)

@@ -32,7 +32,7 @@ from game.missions import LAB_MISSION, evaluate_lab_mission
 from viz import ui
 from viz.format import K0, badges, kpi_row, card
 from viz.math_panels import compressor_math, aftercooler_math, tank_math
-from viz.plots import line, config as pcfg
+from viz.plots import line, config as pcfg, sankey_tint
 
 ss = st.session_state
 MAX_CASES = 50                           # saved comparison cases kept in the session (about 25 kB each)
@@ -444,7 +444,7 @@ if details:
             link=dict(source=[0, 0, 2, 7, 2, 4, 4], target=[1, 2, 4, 4, 3, 5, 6],
                       value=[max(s["W_elec_total"] + s["W_comp_total"], 0), -s["W_comp_total"], max(-s["W_comp_total"] + s["Q_ac_total"], 0),
                              max(d["cum_H_atm"][-1], 0), -s["Q_ac_total"], max(-s["Q_wall_total"], 0), max(s["dU"], 0)])))
-        sank.update_layout(title="Energy flow (J) — compressor work becomes enthalpy, part is rejected, part is stored", height=380)
+        sankey_tint(sank).update_layout(title="Energy flow (J) — compressor work becomes enthalpy, part is rejected, part is stored", height=380)
         st.plotly_chart(sank, config=pcfg(), width="stretch")
         st.markdown("#### Conservation residuals vs time")
         st.plotly_chart(line(d["t"], {"Mass residual / mass admitted": d["mass_res"] / max(s["mass_added"], 1e-12),

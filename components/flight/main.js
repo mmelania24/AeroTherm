@@ -43,12 +43,12 @@ const CSS = `
 .at-lever .slot{position:absolute;left:26px;top:14px;bottom:14px;width:6px;background:#1c2a40;border-radius:3px}
 .at-lever .knob{position:absolute;left:8px;width:42px;height:22px;border-radius:5px;background:linear-gradient(#cfd8e3,#7b8794);
   box-shadow:0 0 8px rgba(56,198,244,.6)}
-.at-lever .lbl{position:absolute;bottom:-18px;width:100%;text-align:center;font-size:10px;color:#9fb3c8}
+.at-lever .lbl{position:absolute;bottom:-18px;width:100%;text-align:center;font-size:10px;color:#cfe0f0;text-shadow:0 0 3px #000,0 1px 2px #000}
 .at-stick{position:absolute;right:90px;bottom:160px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,#13223a,#0a1424);
   border:1px solid rgba(56,198,244,.3);cursor:grab}
 .at-stick .knob{position:absolute;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#dfe7f1,#5e6b7a);
   box-shadow:0 0 10px rgba(56,198,244,.5);left:43px;top:43px}
-.at-stick .lbl{position:absolute;bottom:-18px;width:100%;text-align:center;font-size:10px;color:#9fb3c8}
+.at-stick .lbl{position:absolute;bottom:-18px;width:100%;text-align:center;font-size:10px;color:#cfe0f0;text-shadow:0 0 3px #000,0 1px 2px #000}
 .at-btns{position:absolute;left:10px;bottom:160px;display:flex;flex-wrap:wrap;gap:5px;width:300px}
 .at-btn{background:rgba(12,24,42,.9);border:1px solid rgba(56,198,244,.35);color:#cfe9f7;border-radius:5px;padding:4px 8px;font-size:11px;cursor:pointer}
 .at-btn.on{background:#0f4a66;border-color:#38c6f4;color:#fff}

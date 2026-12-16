@@ -117,8 +117,9 @@ def figure(doc, path, n, caption, width=6.3):
         r.font.size = Pt(10)
 
 
-CROPS = {"03_lab_animated.png": (80, 44, 1360, 636), "06_flight_thermal_vision.png": (80, 0, 1360, 742),
-         "10_debrief_replay.png": (80, 200, 1360, 900)}
+CROPS = {"03_lab_animated.png": (80, 40, 1360, 742), "06_flight_thermal_vision.png": (80, 0, 1360, 742),
+         "10_debrief_replay.png": (80, 100, 1360, 900), "19_lab_what_changed.png": (80, 240, 1360, 800),
+         "20_lab_guided_experiment.png": (80, 240, 1360, 892), "21_thermal_vision_inspector.png": (80, 0, 1360, 742)}
 
 
 def shot(name):
@@ -170,7 +171,7 @@ def build():
               "thermal design, affect what the aircraft can then do in flight?* The RC-aircraft setting comes from "
               "the author's work on the USC AeroDesign Team and was approved by the instructor before development.")
     para(doc, "The application, called AEROTHERM, is organised around one loop: build an aircraft in a "
-              "drag-and-drop hangar, charge the launch tank in the Thermodynamics Lab, launch and fly the aircraft "
+              "drag-and-drop hangar, charge the launch tank in the Experiment Lab, launch and fly the aircraft "
               "in a 3D simulator, review the flight in a recorder whose numbers come from an authoritative Python "
               "replay, and improve the design. The design principle stated in the assignment is followed "
               "literally: the thermodynamic simulation is the engine, the interface is the laboratory and the "
@@ -189,8 +190,10 @@ def build():
               "marks each SSSF control volume with a cyan dashed boundary and the transient tank with an amber "
               "boundary, so the distinction the assignment requires is always visible.")
     figure(doc, shot("03_lab_animated.png"), 1, "Animated piping and instrumentation diagram of the Category 6 "
-           "rig in the Thermodynamics Lab (baseline case at t = 87.6 s, after the pressure switch has stopped the "
-           "compressor). Particle speed scales with mass flow; arrow width scales with power and heat rate.")
+           "rig in the Experiment Lab (baseline case paused at t = 19.8 s while the compressor is running). The tank "
+           "has reached 533 kPa; the compressor discharge, 267 °C, is above its 200 °C limit, so the status line and "
+           "the OVER LIMIT lamp warn the operator. Particle speed scales with mass flow; arrow width scales with power "
+           "and heat rate; the instrument panel reads the solver's values.")
     para(doc, "The aircraft is a 2 kg-class electric trainer assembled from a catalogue of real-world-scale parts "
               "(wing, fuselage, motor, propeller, battery, speed controller, cooling inlet). Its battery, speed "
               "controller (ESC), motor and propeller are each treated as a separate control volume, and each "
@@ -262,6 +265,16 @@ def build():
               "imports no interface code; game/ holds the component catalogue, missions and scoring; viz/ the "
               "plots and worked-solution panels; components/ the three browser components (flight, animated "
               "diagram, hangar); and screens/ the Streamlit pages.")
+    para(doc, "Memory use is bounded by design, so that no input can make the application grow without limit. "
+              "Every fill integration carries a hard limit on right-hand-side evaluations (2 × 10⁶) and on solver "
+              "segments (50) and stops with an explanation instead of running on. Expensive results are held in "
+              "caches with a fixed number of entries (one for the validation suite, eight for the investigations, 64 "
+              "for laboratory runs). The flight recorder keeps the 25 most recent flights and stores each pilot-input "
+              "log as a compact numeric array: for a 143 s test flight this reduced the log from 6.0 MB to 1.2 MB, and "
+              "the Python replay of the compact log is bit-for-bit identical to the replay of the original. Saved "
+              "laboratory cases are capped at 50. In a browser soak test of six rounds (fly, end the flight, open the "
+              "debrief, change the laboratory, open the demo) the server's resident memory rose from 90 MB at start "
+              "to 217 MB after the first round and then stayed between 209 and 216 MB.")
 
     # 5 -----------------------------------------------------------------
     heading(doc, "5. Simulation Results")
@@ -393,31 +406,60 @@ def build():
 
     # 8 -----------------------------------------------------------------
     heading(doc, "8. Interactive Features")
-    para(doc, "AEROTHERM opens on a main menu with grouped navigation. In the Hangar, parts are dragged from a "
-              "bin onto snap slots on an SVG side view, and the mass, centre of gravity, thrust-to-weight ratio and "
-              "stall speed update immediately, along with a pre-flight checklist that flags an unsafe CG, an overloaded ESC or too little thrust. The Lab "
-              "provides equipment controls (compressor flow and efficiency, aftercooler effectiveness, tank volume "
-              "and initial state, wall heat transfer, an external heater or cooler, the pressure switch, run time and "
-              "the vent or launch valve), an animated diagram with start, pause, reset, speed and scrubbing, "
-              "Thermal Vision colouring, eight graph sets, a live USUF energy and mass balance with residuals, a "
-              "steady-flow versus transient comparison, and Show Me the Math panels that work each device through "
-              "the course's six-step method with the current numbers substituted. Warnings appear when an "
-              "operating limit is exceeded or an input is physically invalid.")
+    para(doc, "AEROTHERM opens on a game-style main menu with four large choices: Start Campaign, Build Your "
+              "Aircraft, Free Flight and Interactive Lessons, with the Experiment Lab, Wind Tunnel, comparison, "
+              "investigations, validation and a Professor Demo one level down. A switch in the top bar changes "
+              "between Beginner mode, which uses plain language, short explanations and essential numbers, and "
+              "Engineering mode, which shows every equation, unit and control-volume label. Both modes run the same "
+              "simulation; only the presentation changes. A first assignment of ten steps walks a new user through "
+              "building, testing, charging the tank and flying, and each step completes only when the user has "
+              "actually done it. Every screen states its objective in one line and ends with a suggested next step.")
+    para(doc, "In the Hangar, parts are dragged from an illustrated inventory onto glowing attach points on a 3D model "
+              "of the aircraft (or installed with one click), and they snap into place; mass, centre "
+              "of gravity, thrust-to-weight ratio, stall speed and endurance update immediately, with a pre-flight "
+              "checklist that flags an unsafe centre of gravity, an overloaded ESC or too little thrust. Several "
+              "aircraft can be kept in a garage, and the active one is the aircraft used by the Lab, Free Flight, "
+              "the Campaign and the Wind Tunnel. The Experiment Lab is organised as a control console: compressor "
+              "efficiency and air flow, aftercooler effectiveness, tank-wall cooling, the pressure switch and its "
+              "stop pressure, the day temperature and the launch or vent valve. Every change re-runs the model, the "
+              "changed device is highlighted on the animated rig, and a What Changed panel compares the run before "
+              f"and after the change (Fig. {n}). Each explanation is generated from the two runs and is shown only when "
+              "its condition holds in the data; when more than one setting changed, the panel says that the test "
+              "is no longer fair instead of explaining the result. Undo and Reset return to earlier states.")
+    figure(doc, shot("19_lab_what_changed.png"), n, "Experiment Lab control console after one change (aftercooler "
+           "effectiveness 0.70 to 0.90). The What Changed panel explains the effect with numbers from the two runs.")
+    n += 1
+    para(doc, "Six guided experiments turn the Lab into a sequence of short investigations: set up the rig, "
+              f"predict the result, change one control, and see why (Fig. {n}). The prediction is checked against the "
+              "simulation, not against a stored answer. Engineering Details then show the governing equations with "
+              "the current numbers substituted, the USUF mass and energy balance with its residual, detailed graphs, "
+              "the steady-flow versus transient comparison, the assumptions of each control volume and the solver "
+              "settings. Fourteen interactive lessons follow the same pattern (predict, experiment with the real "
+              "model, observe, understand, then a short challenge), and the Campaign contains seven missions, each "
+              "scored with engineering criteria whose formula is shown after the attempt.")
+    figure(doc, shot("20_lab_guided_experiment.png"), n, "Guided experiment in the Lab: the prediction is compared "
+           "with the simulated result, followed by the explanation computed from the two runs.")
+    n += 1
     figure(doc, shot("06_flight_thermal_vision.png"), n, "Flight simulator with Thermal Vision: component "
            "temperatures from the lumped thermal models are coloured on the aircraft, with live engineering data, "
            "instruments, throttle lever and joystick.")
     n += 1
-    para(doc, "The Fly screen is a 3D simulator controlled by keyboard, throttle lever and joystick. It has eleven "
-              "instruments; chase, cockpit, orbit and inspection cameras; Thermal Vision; an Engineering X-Ray "
-              "that draws each control volume and its energy flows; checkpoint rings; and the catapult launch. "
-              "Every flight is saved in the Recorder. There it can be replayed in 3D with Thermal Vision and "
-              "examined through flight-data plots, temperature histories, a first-law energy ledger with its "
-              "residual, the browser-versus-Python agreement and a CSV export. Free play is available in the Lab, "
-              "Free Flight and the Wind Tunnel. The Compare screen sets two or more lab cases or aircraft builds "
-              "side by side in pressure, temperature, mass, energy, work and efficiency. Missions give "
-              "engineering-based feedback after every attempt, and a Learn section and a guided Demo support use "
-              "in class.")
-    figure(doc, shot("10_debrief_replay.png"), n, "Flight Recorder: every number shown comes from Python's "
+    para(doc, "The flight screen is a 3D simulator controlled by keyboard, throttle lever and joystick. It has "
+              "instruments; chase, cockpit, orbit and inspection cameras; Thermal Vision; an Engineering X-Ray that "
+              "draws each control volume and its energy flows; checkpoint rings; the catapult launch charged by the "
+              "Lab; a pause menu; and a flight coach that reacts to the calculated state (for example, a component "
+              "approaching its temperature limit). In Thermal Vision, clicking a component opens an inspector that "
+              "explains why it heats and how it loses heat, with its energy flow, temperature history and equations "
+              f"(Fig. {n}). Every flight is saved in the recorder. The debrief summarises what went well and what "
+              "limited the flight, lets the user change one decision and see the predicted effect, and replays the "
+              "flight in 3D with Thermal Vision; in Engineering mode it also shows flight-data plots, events, the "
+              "browser-versus-Python agreement and a CSV export. The Compare screen sets lab cases or aircraft "
+              "builds side by side, achievements record progress, and the Professor Demo loads ten preconfigured "
+              "scenes, computed live, for a five-minute walkthrough in class.")
+    figure(doc, shot("21_thermal_vision_inspector.png"), n, "Thermal Vision component inspector: the explanation, "
+           "heat generation and heat loss come from the lumped thermal model of the selected component.")
+    n += 1
+    figure(doc, shot("10_debrief_replay.png"), n, "Flight debrief: every number shown comes from Python's "
            "replay of the logged pilot inputs.")
     n += 1
 
