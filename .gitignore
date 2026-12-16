@@ -1,0 +1,16 @@
+# Course materials are the professor's/publisher's copyrighted content: never commit
+Course Content/
+Course Materials/
+Project Instructions/
+# Python / env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+# Streamlit secrets
+.streamlit/secrets.toml
+
+# local scratch / checkpoints
+.checkpoints/
+*.log

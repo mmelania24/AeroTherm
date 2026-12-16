@@ -1,0 +1,45 @@
+/* AEROTHERM visual identity: dark navy / charcoal, metallic, cyan instrument light, amber caution, red critical */
+:root{--navy:#0a1220;--panel:#111b2c;--panel2:#16233a;--line:rgba(56,198,244,.22);--cyan:#38c6f4;--amber:#ffb020;--red:#ff4d4d;--green:#5dff9b;--txt:#e8eef6;--mute:#9fb3c8}
+.stApp{background:radial-gradient(1200px 600px at 70% -10%,#13284a 0%,#0a1220 55%) fixed;}
+header[data-testid="stHeader"]{background:transparent;height:0}
+.block-container{padding-top:1.2rem;max-width:1500px}
+h1,h2,h3{letter-spacing:.02em}
+h1{font-weight:700} h2{font-weight:600;color:#dff3ff} h3{font-weight:600;color:#cfe9f7}
+.at-nav{display:flex;align-items:center;gap:18px;padding:8px 14px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;
+  background:linear-gradient(180deg,rgba(22,35,58,.9),rgba(12,20,34,.9))}
+.at-brand{font-weight:800;letter-spacing:.28em;color:#fff;font-size:18px}
+.at-brand span{color:var(--cyan)}
+.at-sub{color:var(--mute);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+div[data-testid="stPageLink"] a{border:1px solid var(--line);border-radius:6px;padding:2px 7px;background:rgba(17,27,44,.7)}
+div[data-testid="stPageLink"] a p{white-space:nowrap;font-size:13px}
+div[data-testid="stPageLink"] a:hover{border-color:var(--cyan);background:rgba(56,198,244,.08)}
+.at-card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:linear-gradient(180deg,rgba(22,35,58,.85),rgba(13,22,38,.85));margin-bottom:10px}
+.at-card h4{margin:0 0 6px 0;color:var(--cyan);font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.at-kpi{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:rgba(10,18,32,.8)}
+.at-kpi .l{color:var(--mute);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.at-kpi .v{color:#fff;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.at-kpi .u{color:var(--mute);font-size:12px;margin-left:3px}
+.at-kpi.warn{border-color:var(--amber)} .at-kpi.crit{border-color:var(--red)} .at-kpi.ok{border-color:rgba(93,255,155,.45)}
+.at-badge{display:inline-block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:4px;margin-right:5px;border:1px solid}
+.b-sssf{color:var(--cyan);border-color:var(--cyan)} .b-trans{color:var(--amber);border-color:var(--amber)} .b-ext{color:#c9a0ff;border-color:#c9a0ff}
+.b-course{color:var(--green);border-color:var(--green)}
+.at-pass{color:var(--green);font-weight:700}.at-fail{color:var(--red);font-weight:700}
+div[data-testid="stExpander"]{border:1px solid var(--line);border-radius:8px;background:rgba(13,22,38,.6)}
+.stTabs [data-baseweb="tab-list"]{gap:4px}
+.stTabs [data-baseweb="tab"]{background:rgba(17,27,44,.7);border:1px solid var(--line);border-radius:6px 6px 0 0;padding:6px 14px}
+.stTabs [aria-selected="true"]{border-color:var(--cyan)!important;color:#fff!important}
+div.stButton>button{border:1px solid var(--cyan);background:rgba(56,198,244,.08);color:#dff3ff;font-weight:600}
+div.stButton>button:hover{background:rgba(56,198,244,.2);border-color:#7fdcff}
+section[data-testid="stSidebar"]{background:#0c1626;border-right:1px solid var(--line)}
+.at-hero{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#07101d}
+.at-step{display:flex;gap:10px;align-items:flex-start;margin:4px 0}
+.at-step .n{min-width:22px;height:22px;border-radius:50%;background:var(--cyan);color:#06121f;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
+.small{font-size:12px;color:var(--mute)}
+.at-hero{padding:34px 38px 30px;margin:6px 0 18px;background:radial-gradient(ellipse at 80% 0%,rgba(56,198,244,.22),transparent 55%),
+  radial-gradient(ellipse at 0% 100%,rgba(255,176,32,.14),transparent 50%),linear-gradient(180deg,#0b1628,#07101d)}
+.at-hero h1{font-size:64px;letter-spacing:.22em;margin:6px 0 8px;font-weight:800;background:linear-gradient(90deg,#e8eef6,#38c6f4 60%,#ffb020);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.at-hero p{max-width:900px;color:#c4d3e3;font-size:16px;line-height:1.55;margin:0}
+.at-hero-k{font-size:12px;letter-spacing:.2em;color:#ffb020;font-weight:700}
+.at-num{width:28px;height:28px;border-radius:50%;background:#38c6f4;color:#06121f;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.at-card p{color:#b8c7d8;font-size:13.5px;margin:0;min-height:58px}

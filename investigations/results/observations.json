@@ -1,0 +1,63 @@
+{
+  "1": {
+    "title": "Inv 1 · Effect of pressure ratio (cut-off pressure)",
+    "observations": [
+      "Raising P_cut from 300 to 1000 kPa raised T₂,max from 170 °C to 392 °C and the electrical work from 0.89 to 10.82 kJ.",
+      "Work per gram stored rose from 97 to 269 J/g: each extra gram is compressed to a higher pressure ratio, so it costs more (the SSSF work ṁ(h₂ − h₁) grows with r).",
+      "η_II changed from 0.472 to 0.437."
+    ]
+  },
+  "2": {
+    "title": "Inv 2 · Effect of compressor isentropic efficiency",
+    "observations": [
+      "From η_s = 0.50 to 1.00, T₂,max fell from 505 °C to 265 °C and W_elec fell from 10.31 to 5.66 kJ (ratio 1.82).",
+      "The exergy stored changed only from 2.98 to 3.38 kJ, so η_II rose from 0.289 to 0.597: the extra work of an inefficient compressor ends up as heat rejected in the aftercooler and tank wall."
+    ]
+  },
+  "3": {
+    "title": "Inv 3 · Effect of tank-wall heat transfer (hA)",
+    "observations": [
+      "Insulated (hA = 0): gas reached 185 °C at cut-off and the tank held 800 kPa at 180 s.",
+      "With hA = 20 W/K the gas reached only 34 °C, the fill took 39.5 s instead of 24.5 s and stored 39.50 g instead of 24.47 g (cooler gas is denser at the same P).",
+      "Pressure at 180 s vs. hA: 0 W/K → 800 kPa, 0.5 W/K → 583 kPa, 1 W/K → 614 kPa, 1.5 W/K → 642 kPa, 2.5 W/K → 681 kPa, 4 W/K → 713 kPa, 6 W/K → 736 kPa, 10 W/K → 758 kPa, 15 W/K → 771 kPa, 20 W/K → 777 kPa. The sag after cut-off exists only when the wall can reject heat; a very high hA keeps the gas near ambient during the fill, so there is little left to lose afterwards."
+    ]
+  },
+  "4": {
+    "title": "Inv 4 · Effect of mass flow rate and initial tank state",
+    "observations": [
+      "Quadrupling ṁ from 0.5 to 2.0 g/s cut the fill time from 69.2 s to 14.4 s (ratio 4.80) and raised the peak tank temperature from 71 to 128 °C (less time for wall cooling).",
+      "Starting at 400 kPa instead of atmospheric (ṁ = 1 g/s) needed only 15.54 g instead of 31.61 g and 4.82 kJ instead of 7.31 kJ."
+    ]
+  },
+  "5": {
+    "title": "Inv 5 · Effect of aftercooler effectiveness (fixed duration AND fixed target)",
+    "observations": [
+      "(a) Fixed 30 s fill: raising ε from 0 to 0.95 left the stored mass unchanged at 30.00 g (the compressor prescribes ṁ) but lowered the tank temperature from 191 to 69 °C and the pressure from 956 to 705 kPa.",
+      "(b) Fixed 800 kPa target: the fill took 25.2 s at ε = 0 and 34.8 s at ε = 0.95, storing 25.15 vs 34.77 g; after cooling to 180 s the tank held 532 vs 696 kPa.",
+      "So the answer depends on the question: for a fixed time an aftercooler lowers the pressure reached; for a fixed target pressure it stores more usable air that keeps its pressure."
+    ]
+  },
+  "6": {
+    "title": "Inv 6 · Effect of payload on aircraft performance and heating",
+    "observations": [
+      "Payload 0 → 2.5 kg raised the mass by a factor 1.86; V_stall rose from 7.1 to 9.6 m/s (factor 1.36, √W predicts 1.36).",
+      "Cruise chemical power rose from 40 to 102 W (factor 2.55; W^1.5 predicts 2.54) and endurance fell from 92 to 36 min."
+    ]
+  },
+  "7": {
+    "title": "Inv 7 · Effect of ambient temperature and cooling design",
+    "observations": [
+      "Without a cooling inlet, the steady ESC temperature at full throttle rose from 60 °C (ISA−20) to 114 °C (ISA+35): a 54 K rise for a 55 K hotter day.",
+      "On the hottest day the ducted heat sink held the ESC at 72 °C vs 114 °C with no inlet (limit 100 °C).",
+      "These are steady values; the ESC time constant is ≈ 280 s, so they are reached only after several minutes."
+    ]
+  },
+  "8": {
+    "title": "Inv 8 · Effect of throttle strategy on climb energy and heating",
+    "observations": [
+      "At full throttle the climb took 17 s and 5.91 kJ; the least energy was used at throttle 0.7 (5.81 kJ in 24 s).",
+      "Potential energy gained is m g Δh = 2.04 kJ in every case; the rest is drag work during the climb and conversion losses (I²R, ESC, motor, slipstream KE).",
+      "Pack current ranged from 8.2 A to 21.0 A (I²R ∝ I²). Peak ESC temperature at the end of the climb was 18.7 °C (limit 100 °C): the climb lasts much less than the ESC time constant, so the heat capacity absorbs it."
+    ]
+  }
+}
