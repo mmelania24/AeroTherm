@@ -10,6 +10,8 @@ one expensive validation process at a time; preserve physics + assignment requir
 | Tag / commit | What |
 |---|---|
 | `phase1-checkpoint` (170069f) | Phase 1 complete, after the memory-incident fixes (105 tests, 51/51 validation) |
+| `p1-performance` (3fe01a7) | P1 performance fixes (zombie loops, presets, batching, diagnostics) |
+| `p2-p4-shell-hangar` | P2 menu/navigation shell, P3 modes, P4 hangar builder + garage, P5 tutorial engine, P12 progression, shared 3D model |
 
 Restore: `git checkout phase1-checkpoint -- <path>` (single file) or `git stash && git checkout phase1-checkpoint`.
 
@@ -91,3 +93,64 @@ user's real numbers.
 - [x] fixes implemented and measured (above). pytest 105 passed after the changes.
 - Test scripts (scratchpad, not in repo): pw_fps.py (fps + CPU/frame), pw_nav.py (navigation loops), pw_func.py
   (keys, takeoff, thermal, focus, end-of-flight replay, screenshots).
+
+## P2 — main menu, navigation shell (done, verified)
+- `app.py` rewritten: hidden `st.navigation`, sticky top bar on every page (brand, Home, Back via `ss.nav_hist`, Mode
+  Beginner/Engineering, Show Me the Math toggle, Settings, Help popover with page help + "Replay the tutorial").
+- Home (`screens/home.py`): 3D hangar menu scene (`components/menu3d/menu.js`, `components/menu_scene.py`) with the
+  active aircraft on a turntable (drag to orbit, wheel zoom, click a part for its description), seven tiles
+  (Start Campaign, Build Your Aircraft, Free Flight, Interactive Lessons, Experiment Lab, My Aircraft, Engineering
+  Center) + Professor Demo; tile status lines come from real session data.
+- Engineering Center (`screens/engineering.py`): lab, investigations, validation, wind tunnel, comparison, debrief,
+  docs (`screens/docs.py` renders the markdown docs), demo.
+- Verified: AppTest over all 16 pages, 0 exceptions; home screenshot checked.
+
+## P3 — Beginner / Engineering modes (done, verified)
+- `viz/ui.py`: `mode()`, `set_mode()` (keeps the top-bar control in step), `eng()`, `math_on()`, `say()`, `eng_only()`,
+  `page_header()`, `next_step()`, `callout()`, `require_complete_build()`.
+- Mode only changes presentation; switching never resets the build, lab results or flights (AppTest checked).
+- `solution()` worked-math expanders open automatically when Show Me the Math is on.
+
+## P4 — Hangar builder + garage (done, verified in browser)
+- `game/garage.py`: garage of saved aircraft (`ss.garage`, `ss.active_id`; `ss.build` stays authoritative for the
+  active one), presets The Racer / Voyager / Workhorse / Rescuer / ADT Challenger (all pass pre-flight), livery
+  (12 paints, stripes, original decals, name, ID), `stats()` (engine numbers for complete builds, only mass/CG/energy
+  for incomplete ones), `swap_deltas()` (real recalculation, better/worse per stat), `compatibility()`, `geometry()`.
+- `components/shared/aircraft3d.js`: one parametric Three.js aircraft (lathe fuselage with livery texture, cambered
+  tapered wings, tails, gear variants, motor/battery/ESC/cooling/payload sized from the parts) used by the menu,
+  the hangar and the flight simulator (so the customised aircraft is the one that flies).
+- `components/builder/builder.js` + `components/builder_ui.py`: inventory (Airframe/Power/Systems/Paint tabs, drag
+  cards), 3D assembly (glowing attach rings, hologram preview, animated snap, exploded view, see-through, turntable,
+  zoom), part detail with ▲▼ deltas, stats panel (mass, CG bar, energy, endurance, P/W, stall, top speed, thermal
+  margin, pre-flight checks, "What changed"), paint shop.
+- `screens/hangar.py`: Build From Scratch / Customize a Preset / Save a copy; engineering details behind a toggle in
+  Beginner mode. `screens/garage.py` (My Aircraft): activate, edit, rename, duplicate, delete, compare, progress.
+- Pages that need a flyable aircraft (Flight, Lab catapult tab, Wind Tunnel) show a "not finished yet" message with
+  the missing parts instead of crashing (AppTest with motor+battery removed: 0 exceptions, guard shown).
+- Verified: pw_build.py (scratch build, 9 installs → 100 %, stats/deltas correct, no JS errors); flight with the shared
+  model at 1440×900 @2×: 60 fps, p95 16.8 ms, JS 0.64 ms/frame (Automatic) / 0.83 ms (High), 56 draw calls
+  (62 in Thermal), browser-vs-Python replay difference 2.6e-7; screenshots of chase/orbit/inspection cameras checked.
+
+## P5 — tutorial engine (engine done; flight/debrief hooks pending)
+- `viz/ui.py` TUTORIAL: ten steps checked against real session state, banner on every page (Go to, Skip step, Hide),
+  Replay from Help. Skipping a build step fills in default parts; skipping the flight step never invents a flight.
+- Pending: `ss.tut_flight_open` (flight page), `ss.tut_debrief_seen` (debrief page).
+
+## P12 — progression (done, verified by AppTest)
+- `game/progress.py`: achievements evaluated from real flight replays / mission results / lab tank / garage; personal
+  bests; cosmetic unlocks only (paints, decals) — academic content is never locked.
+
+## Tests
+- `tests/test_garage.py` (14 tests: presets flyable, stats = engine, partial mass = engine mass when complete,
+  incomplete builds show no invented numbers, swap deltas = recalculated differences, garage lifecycle).
+- `tests/test_missions_and_studies.py::test_hangar_presets_valid` now reads presets from `game.garage`.
+- pytest: 119 passed (18 s, 182 MB peak).
+
+## Next (in the user's priority order)
+1. Flight HUD: pause menu (Esc/P) with Resume/Restart/Help/End; Beginner instrument set; tutorial hooks.
+2. P6 page rework (page_header / callouts / next_step on lab, missions, learn, debrief).
+3. P7 Learn: 14 interactive Predict → Experiment → Observe → Understand → Challenge lessons (`ss.lessons_done`).
+4. P8 Thermal Vision explanations; P9 mission storyline + flight tutorial; P10 Lab guided mode;
+   P11 debrief summary + Sankey + change-one-decision rerun; P13 professor demo (10 steps, uses `ui.set_mode`;
+   must go through `garage.set_build`, not assign `ss.build` directly).
+5. Final: verification pass, report/presentation/screenshots (incl. 12/13), README, REQUIREMENTS_CHECKLIST.

@@ -30,7 +30,8 @@ def solution(title: str, statement: str, knowns: list, unknowns: list, assumptio
     steps: list of (heading, latex_or_None, explanation)
     tryit: optional callable rendering an interactive mini-calculator inside the panel.
     """
-    with st.expander(f"SHOW ME THE MATH — {title}", expanded=False):
+    from viz import ui
+    with st.expander(f"SHOW ME THE MATH — {title}", expanded=ui.math_on()):
         st.markdown(f"**1 · Problem statement.** {statement}")
         if cv:
             st.markdown(f"**2 · System / control volume.** {cv}")

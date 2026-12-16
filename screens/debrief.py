@@ -6,6 +6,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from game import garage
+
 from components.flight_sim import flight_sim
 from engine.replay import KEYS
 from viz.format import badges, kpi_row, K0
@@ -50,7 +52,7 @@ with tabs[0]:
                launch=rec["launch"], settings=dict(invert=ss.settings.get("invert", False), quality=ss.settings.get("quality", "auto"),
                              thermal_scale=ss.settings.get("thermal_scale", "fixed"), t_min=ss.settings.get("t_min", 0),
                              t_max=ss.settings.get("t_max", 120)),
-               replay=rp, key=f"replay_{rec['id']}")
+               replay=rp, geo=garage.geometry(rec["build"], rec.get("livery")), key=f"replay_{rec['id']}")
 
 with tabs[1]:
     t = d["t"]

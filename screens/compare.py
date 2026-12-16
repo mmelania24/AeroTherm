@@ -10,6 +10,7 @@ import streamlit as st
 from engine.aircraft import build_params, performance_summary
 from engine.tank_system import FillConfig, simulate_fill
 from engine.solver_guard import SolverWorkLimit
+from game import garage
 from viz.format import badges, K0
 from viz.plots import line, config as pcfg
 
@@ -82,9 +83,10 @@ with tabs[1]:
                                        for c in sel]), hide_index=True, width="stretch")
 
 with tabs[2]:
-    ac = [c for c in ss.cases if c.get("kind") == "aircraft"]
+    ac = [dict(name=a["name"], build=a["build"]) for a in ss.garage if garage.is_complete(a["build"])]
+    ac += [c for c in ss.cases if c.get("kind") == "aircraft"]          # builds saved by older versions of the app
     if not ac:
-        st.info("No saved builds yet: use 'Save this build' in the Hangar.")
+        st.info("No finished aircraft yet: complete one in the Hangar (My Aircraft lists them all).")
     else:
         rows = []
         for c in ac:

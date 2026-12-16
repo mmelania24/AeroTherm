@@ -10,6 +10,7 @@ from engine.aircraft import build_params, level_flight
 from engine.atmosphere import isa
 from engine.electric import drivetrain
 from engine.propeller import prop_state
+from viz import ui
 from viz.format import badges, K0
 from viz.plots import line, config as pcfg
 
@@ -18,6 +19,7 @@ st.markdown("## Wind Tunnel & Design Testing")
 st.markdown(badges("sssf", "ext") + "&nbsp; Quasi-steady tests of the current hangar build: level-flight sweep (L = W, T = D) "
             "and a static propeller test stand. Aerodynamics are beyond AME 310; the power chain and propeller CV are "
             "first-law balances.", unsafe_allow_html=True)
+ui.require_complete_build("the wind tunnel")
 try:
     p = build_params(ss.build)
 except Exception as e:

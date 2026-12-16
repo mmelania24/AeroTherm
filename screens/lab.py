@@ -16,6 +16,7 @@ from engine.launcher import LaunchConfig, simulate_launch
 from engine.tank_system import FillConfig, simulate_fill, time_to_pressure
 from engine.solver_guard import SolverWorkLimit
 from game.missions import LAB_MISSION, evaluate_lab_mission
+from viz import ui
 from viz.format import K0, badges, kpi_row, card, num
 from viz.math_panels import compressor_math, aftercooler_math, tank_math
 from viz.plots import line, config as pcfg
@@ -240,42 +241,43 @@ with tabs[6]:
     st.markdown("After the valve to the compressor closes, the charged tank discharges through the launch valve (nozzle CV, choked or "
                 "unchoked) into a launch cylinder. The gas in tank + cylinder is a closed adiabatic system doing boundary work on "
                 "the shuttle (open piston–cylinder fed by a line). The aircraft is released at the end of the stroke.")
-    p_ac = build_params(ss.build)
-    l1, l2, l3, l4 = st.columns(4)
-    bore = l1.slider("Cylinder bore [mm]", 20, 60, 32, 1)
-    stroke = l2.slider("Stroke / rail length [m]", 1.0, 4.0, 2.5, 0.1)
-    cda = l3.slider("Launch valve C_dA [mm²]", 10, 400, 50, 5)
-    theta = l4.slider("Rail angle [deg]", 0, 25, 10, 1)
-    lc = LaunchConfig(V_tank=cfg.V_tank, P_tank=float(d["P"][-1]), T_tank=float(d["T"][-1]), P_amb=cfg.P_amb, T_amb=cfg.T_amb,
-                      bore=bore / 1e3, stroke=stroke, CdA_valve=cda / 1e6, m_aircraft=p_ac["mass"], theta_deg=theta)
-    try:
-        L = simulate_launch(lc)
-    except (SolverWorkLimit, ValueError) as e:
-        L = None
-        st.error(f"Catapult model stopped: {e}")
-    if L is not None:
-        (st.success if L.ok else st.error)(L.message)
-    if L is not None and L.summary:
-        ls = L.summary
-        kpi_row([("Launch speed", ls["v_launch"], "m/s", 1), ("Stall speed (sea level)", (2 * p_ac["mass"] * 9.80665 / (1.225 * p_ac["S"] * p_ac["CLmax"])) ** 0.5, "m/s", 1),
-                 ("Boundary work W_b", ls["W_b"], "J", 0), ("Aircraft KE", ls["KE_aircraft"], "J", 0),
-                 ("Stored exergy Φ₁", ls["Phi_initial"], "J", 0), ("KE / Φ₁", 100 * ls["eta_launch_energy"], "%", 1),
-                 ("Peak acceleration", ls["peak_accel_g"], "g", 1)])
-        dl = L.data
-        c1, c2 = st.columns(2)
-        c1.plotly_chart(line(dl["t"] * 1000, {"Tank": dl["P_tank"] / 1e3, "Cylinder": dl["P_cyl"] / 1e3}, "Launch stroke pressures", "Time [ms]", "kPa abs"),
-                        config=pcfg(), width="stretch")
-        c2.plotly_chart(line(dl["t"] * 1000, {"Shuttle speed": dl["v"]}, "Shuttle speed during the stroke", "Time [ms]", "m/s"), config=pcfg(), width="stretch")
-        eb = pd.DataFrame([("Initial stored exergy Φ₁", ls["Phi_initial"]), ("Boundary work W_b = ∫P_c dV", ls["W_b"]),
-                           ("— pushing back the atmosphere P₀ΔV", ls["W_atm"]), ("— friction", ls["W_fric"]), ("— raising the shuttle (ΔPE)", ls["PE"]),
-                           ("— kinetic energy (aircraft + shuttle)", ls["KE_total"]), ("Exergy left in the gas Φ₂", ls["Phi_final"])],
-                          columns=["Energy term", "J"])
-        st.dataframe(eb, hide_index=True, width="stretch")
-        st.caption(f"Energy residual {ls['energy_res_rel']:.1e}, piston work-energy residual {ls['piston_res_rel']:.1e}; entropy generated {ls['S_gen']:.3f} J/K ≥ 0. "
-                   "Total internal energy is not the launch energy: only part of the exergy becomes kinetic energy.")
-        if st.button("Use this launch for catapult take-offs in the flight simulator", width="stretch"):
-            ss.tank_for_launch = dict(P=lc.P_tank, T=lc.T_tank, V=lc.V_tank, source="Lab run", bore=bore / 1e3, stroke=stroke, CdA=cda / 1e6, theta=theta)
-            st.success("Saved. Missions and free flights with a catapult start will use this tank state.")
+    if ui.require_complete_build("the catapult launch (it needs the aircraft mass)", stop=False):
+        p_ac = build_params(ss.build)
+        l1, l2, l3, l4 = st.columns(4)
+        bore = l1.slider("Cylinder bore [mm]", 20, 60, 32, 1)
+        stroke = l2.slider("Stroke / rail length [m]", 1.0, 4.0, 2.5, 0.1)
+        cda = l3.slider("Launch valve C_dA [mm²]", 10, 400, 50, 5)
+        theta = l4.slider("Rail angle [deg]", 0, 25, 10, 1)
+        lc = LaunchConfig(V_tank=cfg.V_tank, P_tank=float(d["P"][-1]), T_tank=float(d["T"][-1]), P_amb=cfg.P_amb, T_amb=cfg.T_amb,
+                          bore=bore / 1e3, stroke=stroke, CdA_valve=cda / 1e6, m_aircraft=p_ac["mass"], theta_deg=theta)
+        try:
+            L = simulate_launch(lc)
+        except (SolverWorkLimit, ValueError) as e:
+            L = None
+            st.error(f"Catapult model stopped: {e}")
+        if L is not None:
+            (st.success if L.ok else st.error)(L.message)
+        if L is not None and L.summary:
+            ls = L.summary
+            kpi_row([("Launch speed", ls["v_launch"], "m/s", 1), ("Stall speed (sea level)", (2 * p_ac["mass"] * 9.80665 / (1.225 * p_ac["S"] * p_ac["CLmax"])) ** 0.5, "m/s", 1),
+                     ("Boundary work W_b", ls["W_b"], "J", 0), ("Aircraft KE", ls["KE_aircraft"], "J", 0),
+                     ("Stored exergy Φ₁", ls["Phi_initial"], "J", 0), ("KE / Φ₁", 100 * ls["eta_launch_energy"], "%", 1),
+                     ("Peak acceleration", ls["peak_accel_g"], "g", 1)])
+            dl = L.data
+            c1, c2 = st.columns(2)
+            c1.plotly_chart(line(dl["t"] * 1000, {"Tank": dl["P_tank"] / 1e3, "Cylinder": dl["P_cyl"] / 1e3}, "Launch stroke pressures", "Time [ms]", "kPa abs"),
+                            config=pcfg(), width="stretch")
+            c2.plotly_chart(line(dl["t"] * 1000, {"Shuttle speed": dl["v"]}, "Shuttle speed during the stroke", "Time [ms]", "m/s"), config=pcfg(), width="stretch")
+            eb = pd.DataFrame([("Initial stored exergy Φ₁", ls["Phi_initial"]), ("Boundary work W_b = ∫P_c dV", ls["W_b"]),
+                               ("— pushing back the atmosphere P₀ΔV", ls["W_atm"]), ("— friction", ls["W_fric"]), ("— raising the shuttle (ΔPE)", ls["PE"]),
+                               ("— kinetic energy (aircraft + shuttle)", ls["KE_total"]), ("Exergy left in the gas Φ₂", ls["Phi_final"])],
+                              columns=["Energy term", "J"])
+            st.dataframe(eb, hide_index=True, width="stretch")
+            st.caption(f"Energy residual {ls['energy_res_rel']:.1e}, piston work-energy residual {ls['piston_res_rel']:.1e}; entropy generated {ls['S_gen']:.3f} J/K ≥ 0. "
+                       "Total internal energy is not the launch energy: only part of the exergy becomes kinetic energy.")
+            if st.button("Use this launch for catapult take-offs in the flight simulator", width="stretch"):
+                ss.tank_for_launch = dict(P=lc.P_tank, T=lc.T_tank, V=lc.V_tank, source="Lab run", bore=bore / 1e3, stroke=stroke, CdA=cda / 1e6, theta=theta)
+                st.success("Saved. Missions and free flights with a catapult start will use this tank state.")
 
 with tabs[7]:
     nm = st.text_input("Case name", value=f"η={cfg.eta_s:.2f}, ε={cfg.eps_ac:.2f}, hA={cfg.hA:.1f}")

@@ -60,10 +60,7 @@ def test_investigation_runs(k):
 
 
 def test_hangar_presets_valid():
-    src = open("screens/hangar.py").read()
-    i = src.index("PRESETS = {"); j = src.index("\n}\n", i) + 3
-    ns = {}
-    exec("from game.catalog import DEFAULT_BUILD\n" + src[i:j], ns)
-    for name, b in ns["PRESETS"].items():
-        p = build_params(b)
+    from game.garage import PRESETS          # presets moved from the hangar page into the garage module (phase 2)
+    for name, pr in PRESETS.items():
+        p = build_params(pr["build"])
         assert p["mass"] > 0 and math.isfinite(p["x_cg"]), name

@@ -133,6 +133,13 @@ export default function (component) {
   return cleanup;
 }
 
+function fallbackGeo(P) {
+  return { livery: {}, battery_pos: (P.build || {}).battery_pos || "mid", payload: P.payload || 0, fuselage: { kind: "trainer" },
+    wing: { span: P.span, chord: P.chord }, htail: {}, vtail: {}, gear: { kind: P.skid ? "skid" : (P.retract ? "retract" : "tri") },
+    motor: { P: P.P_shaft_max }, propeller: { D: P.D_prop }, battery: { mass: P.mc_batt / 1000, Ns: P.Ns }, esc: { I: P.I_esc_max },
+    cooling: { kind: P.cool_frac >= 0.5 ? "duct" : P.cool_frac >= 0.3 ? "scoop" : "none" } };
+}
+
 function startSim(THREE, host, sim, D, setStateValue) {
   const ELC = {}; const $ = (k) => ELC[k] || (ELC[k] = host.querySelector(`[data-k=${k}]`));
   const htmlCache = new Map();          // write innerHTML only when the text actually changed
@@ -266,60 +273,28 @@ function startSim(THREE, host, sim, D, setStateValue) {
     tank.rotation.z = Math.PI / 2; tank.position.set((START.x || 0) + 0.6, 0.15, (START.z || -10) + 0.3); world.add(tank);
   }
 
-  // ------------------------------------------------------------------ aircraft model
+  // ------------------------------------------------------------------ aircraft model (shared with the hangar: same parts, same livery)
   const ac = new THREE.Group(); scene.add(ac);
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe9edf2, metalness: 0.35, roughness: 0.45, transparent: false, opacity: 1 });
-  const accentMat = new THREE.MeshStandardMaterial({ color: 0x1b4f8a, metalness: 0.4, roughness: 0.4, transparent: false, opacity: 1 });
-  const skinParts = [];
-  const span = P.span, chord = P.chord, fusL = 1.25;
-  const fusPts = []; for (let i = 0; i <= 20; i++) { const t = i / 20; fusPts.push(new THREE.Vector2(0.075 * Math.sin(Math.PI * Math.pow(t, 0.55)) + 0.008, t * fusL)); }
-  const fus = new THREE.Mesh(new THREE.LatheGeometry(fusPts, 24), skinMat); fus.rotation.x = -Math.PI / 2; fus.position.z = -0.05; ac.add(fus); skinParts.push(fus);
-  const wingG = new THREE.BoxGeometry(span, 0.022, chord); const wing = new THREE.Mesh(wingG, skinMat); wing.position.set(0, 0.06, 0.30 + chord / 2 - fusL / 2 + 0.05); ac.add(wing); skinParts.push(wing);
-  const tipL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.024, chord * 0.9), accentMat); tipL.position.set(-span / 2, 0.06, wing.position.z); ac.add(tipL); skinParts.push(tipL);
-  const tipR = tipL.clone(); tipR.position.x = span / 2; ac.add(tipR); skinParts.push(tipR);
-  const ht = new THREE.Mesh(new THREE.BoxGeometry(span * 0.36, 0.014, chord * 0.65), skinMat); ht.position.set(0, 0.03, fusL / 2 + 0.38); ac.add(ht); skinParts.push(ht);
-  const vt = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.22, chord * 0.7), accentMat); vt.position.set(0, 0.13, fusL / 2 + 0.38); ac.add(vt); skinParts.push(vt);
-  const gearMat = new THREE.MeshStandardMaterial({ color: 0x222831, metalness: 0.5, roughness: 0.6, transparent: false });
-  const gearG = new THREE.Group(); ac.add(gearG);
-  if (!P.skid) {
-    for (const [gx, gz] of [[-0.18, 0.1], [0.18, 0.1], [0, -0.45]]) {
-      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.12), gearMat); strut.position.set(gx, -0.06, gz); gearG.add(strut);
-      const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 16), gearMat); wh.rotation.z = Math.PI / 2; wh.position.set(gx, -0.115, gz); gearG.add(wh);
-    }
-  } else {
-    const sk = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.02, 0.6), gearMat); sk.position.set(0, -0.085, -0.1); gearG.add(sk);
-  }
-  // internal components (thermal / X-ray targets) — positions along the fuselage (nose at z = -0.63)
-  const nose = -fusL / 2 - 0.02;
-  const compMat = (c) => new THREE.MeshStandardMaterial({ color: c, metalness: 0.4, roughness: 0.5, emissive: 0x000000 });
-  const batPos = { fwd: 0.16, mid: 0.26, aft: 0.36 }[(P.build || {}).battery_pos || "mid"] || 0.26;
-  const comps = {
-    motor: new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 20), compMat(0x9aa3ad)),
-    esc: new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.07), compMat(0x335577)),
-    battery: new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.045, 0.14), compMat(0x334455)),
-  };
-  comps.motor.rotation.x = Math.PI / 2; comps.motor.position.set(0, 0, nose + 0.05);
-  comps.esc.position.set(0, -0.01, nose + 0.20); comps.battery.position.set(0, -0.005, nose + batPos + 0.02);
-  for (const k in comps) { comps[k].userData.comp = k; ac.add(comps[k]); }
-  const prop = new THREE.Group(); prop.position.set(0, 0, nose - 0.01); ac.add(prop);
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(P.D_prop, 0.025, 0.006), new THREE.MeshStandardMaterial({ color: 0x1a1a1a })); prop.add(blade);
-  const disk = new THREE.Mesh(new THREE.CircleGeometry(P.D_prop / 2, 32), new THREE.MeshBasicMaterial({ color: 0x9fb3c8, transparent: true, opacity: 0.12, side: THREE.DoubleSide }));
-  prop.add(disk);
-  if ((P.payload || 0) > 0) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.12), compMat(0x7a5c2e)); pl.position.set(0, -0.01, nose + 0.45); ac.add(pl); }
+  const MODEL = AT_buildAircraft(THREE, D.geo || fallbackGeo(P), {});
+  const acm = MODEL.group; acm.position.y = -P.gear_h - MODEL.groundY; ac.add(acm);   // wheels (or skid) on the ground
+  const comps = MODEL.comps, prop = MODEL.prop;
+  const disk = MODEL.disk || new THREE.Mesh(new THREE.CircleGeometry(0.01, 4), new THREE.MeshBasicMaterial({ visible: false }));
+  for (const k in comps) comps[k].userData.comp = k;
+  const nose = AT_Z_PROP + 0.03;
   // control-volume boxes (X-ray)
   const cvBoxes = [];
   for (const k of ["motor", "esc", "battery"]) {
     const bb = new THREE.Box3().setFromObject(comps[k]); const sz = new THREE.Vector3(); bb.getSize(sz);
     const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.11, 0.08, sz.z + 0.05)),
       new THREE.LineDashedMaterial({ color: 0xffb020, dashSize: 0.01, gapSize: 0.008 }));
-    box.computeLineDistances(); box.position.copy(comps[k].position); box.visible = false; ac.add(box); cvBoxes.push(box);
+    box.computeLineDistances(); box.position.copy(comps[k].position); box.visible = false; acm.add(box); cvBoxes.push(box);
   }
   // energy-flow particles (local aircraft frame)
   const FLOWS = [];
   function addFlow(color, path, count, size) {
     const g = new THREE.BufferGeometry(); const arr = new Float32Array(count * 3); g.setAttribute("position", new THREE.BufferAttribute(arr, 3));
     const pts = new THREE.Points(g, new THREE.PointsMaterial({ color, size, transparent: true, opacity: 0.95, depthTest: false }));
-    pts.renderOrder = 10; ac.add(pts);
+    pts.renderOrder = 10; acm.add(pts);
     const f = { pts, path: path.map(v => new THREE.Vector3(...v)), count, phase: Array.from({ length: count }, (_, i) => i / count), rate: 0, visible: false };
     FLOWS.push(f); return f;
   }
@@ -696,17 +671,13 @@ function startSim(THREE, host, sim, D, setStateValue) {
   // write a style property only when its value changed (per-element cache)
   const setStyle = (el, prop, v) => { const c = el.__sc || (el.__sc = {}); if (c[prop] !== v) { c[prop] = v; el.style[prop] = v; } };
   let lastGhost = null, hostW = 1, hostH = 1;
-  const ghostMats = [skinMat, accentMat, gearMat];
   function updateVisuals(dtFrame) {
     ac.position.set(RP.x, RP.y, RP.z); ac.rotation.set(RP.th, -RP.psi, -RP.phi, "YXZ");
     prop.rotation.z += Math.min(out.P_shaft / P.P_shaft_max, 1) * dtFrame * 120;
     disk.material.opacity = 0.05 + 0.25 * Math.min(out.P_shaft / P.P_shaft_max, 1);
-    gearG.visible = !P.retract || ctrl.gear;
+    MODEL.setGear(!P.retract || ctrl.gear);
     const ghost = modes.thermal || modes.xray;
-    if (ghost !== lastGhost) {           // switch the skin to the transparent render path only while it is see-through
-      lastGhost = ghost;
-      for (const m of ghostMats) { m.transparent = ghost; m.opacity = ghost ? (m === gearMat ? 0.25 : 0.13) : 1; m.depthWrite = !ghost; m.needsUpdate = true; }
-    }
+    if (ghost !== lastGhost) { lastGhost = ghost; MODEL.setGhost(ghost, 0.13); }   // see-through skin only in Thermal / X-Ray
     cvBoxes.forEach(b => b.visible = modes.xray);
     // exploded view
     const ex = modes.exploded && ghost ? 1 : 0;
@@ -876,7 +847,7 @@ function startSim(THREE, host, sim, D, setStateValue) {
       if (o.geometry) o.geometry.dispose();
       const mm = o.material; if (mm) (Array.isArray(mm) ? mm : [mm]).forEach((m) => { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); });
     });
-    renderer.renderLists.dispose(); renderer.dispose(); renderer.forceContextLoss();
+    MODEL.dispose(); renderer.renderLists.dispose(); renderer.dispose(); renderer.forceContextLoss();
     LOOPS.delete(loopId); loopCount();
     Object.values(tags).forEach(t => t.remove()); $("btns").innerHTML = ""; showFps(false); $("focus").style.display = "none";
     for (const k of ["mbody", "live", "warn", "infotext", "lticks"]) { const el = $(k); htmlCache.delete(el); }

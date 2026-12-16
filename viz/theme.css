@@ -11,7 +11,7 @@ h1{font-weight:700} h2{font-weight:600;color:#dff3ff} h3{font-weight:600;color:#
 .at-brand span{color:var(--cyan)}
 .at-sub{color:var(--mute);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
 div[data-testid="stPageLink"] a{border:1px solid var(--line);border-radius:6px;padding:2px 7px;background:rgba(17,27,44,.7)}
-div[data-testid="stPageLink"] a p{white-space:nowrap;font-size:13px}
+div[data-testid="stPageLink"] a p{font-size:13px;line-height:1.25}
 div[data-testid="stPageLink"] a:hover{border-color:var(--cyan);background:rgba(56,198,244,.08)}
 .at-card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:linear-gradient(180deg,rgba(22,35,58,.85),rgba(13,22,38,.85));margin-bottom:10px}
 .at-card h4{margin:0 0 6px 0;color:var(--cyan);font-size:13px;letter-spacing:.12em;text-transform:uppercase}
@@ -43,3 +43,56 @@ section[data-testid="stSidebar"]{background:#0c1626;border-right:1px solid var(-
 .at-hero-k{font-size:12px;letter-spacing:.2em;color:#ffb020;font-weight:700}
 .at-num{width:28px;height:28px;border-radius:50%;background:#38c6f4;color:#06121f;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
 .at-card p{color:#b8c7d8;font-size:13.5px;margin:0;min-height:58px}
+
+/* ---------------- phase 2: game shell ---------------- */
+.block-container{padding-top:.6rem}
+.st-key-at_topbar{position:sticky;top:0;z-index:999;background:linear-gradient(180deg,rgba(14,24,40,.97),rgba(10,18,32,.97));
+  border:1px solid var(--line);border-radius:12px;padding:6px 12px 6px 16px;margin-bottom:8px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.st-key-at_topbar div[data-testid="stPageLink"] a{border:none;background:transparent;padding:4px 6px}
+.st-key-at_topbar div[data-testid="stPageLink"] a p{white-space:nowrap}
+.st-key-at_topbar .stButton>button{border:none;background:transparent;font-weight:500;padding:4px 6px;min-height:0}
+.st-key-at_topbar .stButton>button:hover{background:rgba(56,198,244,.12)}
+.st-key-at_topbar div[data-testid="stPopover"] button{border:none;background:transparent}
+.st-key-at_topbar [data-testid="stWidgetLabel"] p{white-space:nowrap}
+.at-brand{font-weight:800;letter-spacing:.3em;color:#fff;font-size:17px;white-space:nowrap}
+.at-ph{margin:2px 0 12px}
+.at-ph-t{font-size:30px;font-weight:700;color:#f2f7fc;letter-spacing:.01em;line-height:1.2}
+.at-ph-o{margin-top:6px;color:#c9d7e5;font-size:15px;display:flex;gap:10px;align-items:baseline}
+.at-ph-o span,.at-next span,.at-tut span,.at-welcome span{font-size:10.5px;letter-spacing:.18em;font-weight:800;color:var(--cyan);white-space:nowrap}
+.at-next{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:rgba(56,198,244,.06);color:#dfeaf5;display:flex;gap:12px;align-items:baseline}
+.at-co{border-left:3px solid var(--cyan);border-radius:6px;padding:8px 12px;margin:6px 0;background:rgba(17,27,44,.75);color:#d5e2ee;font-size:14.5px}
+.at-co b{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:2px}
+.at-co-what{border-color:var(--cyan)} .at-co-what b{color:var(--cyan)}
+.at-co-changed{border-color:#c9a0ff} .at-co-changed b{color:#c9a0ff}
+.at-co-why{border-color:var(--amber)} .at-co-why b{color:var(--amber)}
+.at-co-next{border-color:var(--green)} .at-co-next b{color:var(--green)}
+.at-co-tip{border-color:#7fb8e6} .at-co-tip b{color:#7fb8e6}
+.at-co-warn{border-color:var(--red)} .at-co-warn b{color:var(--red)}
+.at-tut{border:1px solid rgba(255,176,32,.55);border-radius:10px;padding:10px 14px;margin:0 0 6px;color:#f3e6cf;font-size:14.5px;
+  background:linear-gradient(90deg,rgba(255,176,32,.14),rgba(255,176,32,.03))}
+.at-tut span{color:var(--amber);display:block;margin-bottom:3px}
+.at-tut.done{border-color:rgba(93,255,155,.5);background:rgba(93,255,155,.06)} .at-tut.done span{color:var(--green)}
+.at-tut-bar{display:flex;gap:4px;margin-bottom:6px}.at-tut-bar i{flex:1;height:4px;border-radius:2px;background:#2a3446}
+.at-tut-bar i.d{background:var(--green)}.at-tut-bar i.c{background:var(--amber)}
+.at-welcome{border:1px solid rgba(56,198,244,.45);border-radius:12px;padding:14px 18px;margin:12px 0 8px;
+  background:radial-gradient(ellipse at 0% 0%,rgba(56,198,244,.16),transparent 60%),rgba(10,18,32,.9)}
+.at-welcome p{margin:4px 0 0;font-size:17px;color:#eef5fb;line-height:1.5}
+/* menu tiles: the whole card is the button */
+div[class*="st-key-tile_"]{position:relative;margin-top:10px}
+.at-tile{border:1px solid var(--line);border-radius:14px;padding:16px 18px 14px;min-height:150px;
+  background:linear-gradient(160deg,rgba(26,40,64,.95),rgba(12,20,34,.95));transition:border-color .15s,transform .15s}
+.at-tile.alt{background:linear-gradient(160deg,rgba(54,40,14,.75),rgba(14,18,28,.95));border-color:rgba(255,176,32,.35)}
+.at-tile-n{font:800 12px Menlo,monospace;color:var(--cyan);letter-spacing:.12em}
+.at-tile.alt .at-tile-n{color:var(--amber)}
+.at-tile-t{font-size:20px;font-weight:700;color:#fff;margin:4px 0 4px}
+.at-tile-d{font-size:13.5px;color:#aebfd0;line-height:1.4;min-height:38px}
+.at-tile-s{font-size:12px;color:#7fdcff;margin-top:8px}
+div[class*="st-key-tile_"] .stButton{position:absolute;inset:0;margin:0}
+div[class*="st-key-tile_"] .stButton>button{position:absolute;inset:0;height:100%;width:100%;opacity:0;z-index:3;cursor:pointer}
+div[class*="st-key-tile_"]:hover .at-tile{border-color:var(--cyan);transform:translateY(-2px)}
+div[class*="st-key-tile_"]:focus-within .at-tile{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(56,198,244,.5)}
+/* stats panel rows used by hangar / garage */
+.at-stat{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid rgba(56,198,244,.1);font-size:14px}
+.at-stat span:first-child{color:#aebfd0}.at-stat b{color:#fff;font-variant-numeric:tabular-nums}
+.at-up{color:var(--green)!important}.at-down{color:var(--red)!important}.at-flat{color:var(--mute)!important}
+@media (max-width: 900px){.at-ph-t{font-size:24px}.at-tile{min-height:120px}.at-brand{font-size:14px;letter-spacing:.2em}}

@@ -11,7 +11,9 @@ from components.flight_sim import flight_sim
 from engine.aircraft import build_params, readiness
 from engine.launcher import LaunchConfig, simulate_launch
 from engine.replay import replay, compare
+from game import garage
 from game.missions import FLIGHT_MISSIONS, js_mission, evaluate_flight
+from viz import ui
 from viz.format import badges, kpi_row
 
 FREE_FLIGHT_MAX_S = 1800.0     # free-flight session length cap [s]
@@ -24,6 +26,7 @@ st.markdown(badges("sssf", "trans", "ext") + "&nbsp; The aircraft you built in t
             "SSSF control volume, each component is a transient lumped thermal CV, and the whole aircraft keeps a "
             "first-law energy ledger. Press **T** for Thermal Vision and **X** for Engineering X-Ray.", unsafe_allow_html=True)
 
+ui.require_complete_build("the flight simulator")
 try:
     p = build_params(ss.build)
 except Exception as e:  # invalid build
@@ -93,7 +96,8 @@ if failed:
                ". You can still fly, but expect trouble.")
 
 # ---------------- simulator ----------------
-key_src = json.dumps(dict(b=ss.build, env=env, start=start, m=mid, l=launch, n=ss.flight_nonce), sort_keys=True, default=str)
+_act = garage.active(ss)
+key_src = json.dumps(dict(b=ss.build, lv=_act["livery"], env=env, start=start, m=mid, l=launch, n=ss.flight_nonce), sort_keys=True, default=str)
 sid = hashlib.md5(key_src.encode()).hexdigest()[:12]
 b1, b2, _ = st.columns([1, 1, 4])
 if b1.button("↻ New flight (reset)", width="stretch"):
@@ -109,7 +113,7 @@ log = flight_sim(sid=sid, params=p, env=env, start=start, mission=mission, launc
                                quality=st.query_params.get("quality", ss.settings.get("quality", "auto")),
                                show_fps=bool(st.query_params.get("fps", "")) or ss.settings.get("show_fps", False),
                                dbg=st.query_params.get("dbg", "")),
-                 key="flight_main")
+                 geo=garage.geometry(ss.build, _act["livery"]), key="flight_main")
 
 # ---------------- authoritative replay + debrief record ----------------
 if log and isinstance(log, dict) and log.get("sid") == sid and (sid, log.get("steps")) not in ss.flight_seen:
@@ -120,7 +124,7 @@ if log and isinstance(log, dict) and log.get("sid") == sid and (sid, log.get("st
     cmp_ = compare(log.get("samples", {}), rep)
     ev = evaluate_flight(mid, rep, p, ss.build) if mid != "FREE" else None
     rec = dict(id=(ss.flights[-1]["id"] + 1) if ss.flights else 1, mission=mid, title=mission.get("title"), reason=log.get("reason"), sid=sid,
-               build=dict(ss.build), env=env, start=start, launch=launch, mission_def=mission, log=log,
+               build=dict(ss.build), livery=dict(_act["livery"]), aircraft=_act["name"], env=env, start=start, launch=launch, mission_def=mission, log=log,
                replay=rep, compare=cmp_, ev=ev, t_replay=t_rep, p=p)
     ss.flights.append(rec)
     if len(ss.flights) > MAX_FLIGHTS_KEPT:
