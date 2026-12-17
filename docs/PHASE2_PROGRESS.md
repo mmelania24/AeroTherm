@@ -235,6 +235,19 @@ user's real numbers.
 - All-pages AppTest: 17 pages × both modes (34 runs), 0 exceptions (Engineering mode confirmed applied).
 - Browser sweep (pw_sweep.py): 17 pages, 0 exceptions, 0 clipped buttons, 0 JS errors.
 
+## Fix: home and Engineering Center cards did not navigate (reported by the user)
+- Cause: each card is static HTML; its real `st.button` (opacity 0) was meant to cover the card, but the button's
+  element container stayed in the flow with zero height, so the button sat in a 40 px strip *below* the card; a click
+  on the card hit `.at-tile-d` text. Streamlit's −1rem markdown margin also let the card hang 16 px below its container.
+- Fix (CSS only, `viz/theme.css`): the button's element container (`st-key-go_*` / `st-key-eng_go_*`, plus a `:has`
+  fallback) is absolutely positioned over the whole tile; markdown margin 0 inside tiles, −1rem on the tile to keep
+  the old spacing. Hover: pointer, cyan (amber for the demo card) glow, 3 px lift; press: scale 0.985 + brightness;
+  focus ring stays while the next page loads. Same mechanism as the tutorial buttons (`st.button` → `st.switch_page`).
+- Verified in a real browser by mouse clicks at the centre and near each corner: 8 home cards × {Beginner,
+  Engineering} × {before, after skipping the tutorial}, returning by Back and Home alternately (mode and tutorial
+  state persist); 9 Engineering Center cards × both modes with Back; cards during an active tutorial; 8 cards in
+  WebKit (Safari engine). 56/56 + 11/11 + 9/9 checks; page sweep 17 pages, 0 exceptions, 0 clipped, 0 JS errors.
+
 ## Next
 All P1–P13 items and the final deliverables are done. Nothing is published or pushed (no remote). Possible follow-ups
 only if the user asks: FPS re-measure in Safari on the user's machine; deployment (needs explicit permission).

@@ -79,7 +79,10 @@ section[data-testid="stSidebar"]{background:#0c1626;border-right:1px solid var(-
   background:radial-gradient(ellipse at 0% 0%,rgba(56,198,244,.16),transparent 60%),rgba(10,18,32,.9)}
 .at-welcome p{margin:4px 0 0;font-size:17px;color:#eef5fb;line-height:1.5}
 /* menu tiles: the whole card is the button */
-div[class*="st-key-tile_"]{position:relative;margin-top:10px}
+div[class*="st-key-tile_"]{position:relative;margin-top:10px;margin-bottom:-1rem}   /* -1rem keeps the old spacing */
+/* Streamlit gives markdown a -1rem bottom margin; inside a tile it would let the card hang 16 px below its
+   container, outside the clickable area */
+div[class*="st-key-tile_"] [data-testid="stMarkdownContainer"]{margin-bottom:0}
 .at-tile{border:1px solid var(--line);border-radius:14px;padding:16px 18px 14px;min-height:150px;
   background:linear-gradient(160deg,rgba(26,40,64,.95),rgba(12,20,34,.95));transition:border-color .15s,transform .15s}
 .at-tile.alt{background:linear-gradient(160deg,rgba(54,40,14,.75),rgba(14,18,28,.95));border-color:rgba(255,176,32,.35)}
@@ -88,10 +91,22 @@ div[class*="st-key-tile_"]{position:relative;margin-top:10px}
 .at-tile-t{font-size:20px;font-weight:700;color:#fff;margin:4px 0 4px}
 .at-tile-d{font-size:13.5px;color:#aebfd0;line-height:1.4;min-height:38px}
 .at-tile-s{font-size:12px;color:#7fdcff;margin-top:8px}
-div[class*="st-key-tile_"] .stButton{position:absolute;inset:0;margin:0}
-div[class*="st-key-tile_"] .stButton>button{position:absolute;inset:0;height:100%;width:100%;opacity:0;z-index:3;cursor:pointer}
-div[class*="st-key-tile_"]:hover .at-tile{border-color:var(--cyan);transform:translateY(-2px)}
-div[class*="st-key-tile_"]:focus-within .at-tile{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(56,198,244,.5)}
+/* The card's real Streamlit button is stretched over the WHOLE card.  The button's own element container must leave
+   the flow and cover the tile container (it used to stay in the flow with zero height, below the card, so clicks on
+   the card hit static HTML).  Two selectors: the widget-key class, and :has() for any other tile button. */
+div[class*="st-key-tile_"] div[class*="st-key-go_"],
+div[class*="st-key-tile_"] div[class*="st-key-eng_go_"]{position:absolute!important;inset:0;width:auto!important;height:auto!important;margin:0;z-index:3}
+div[class*="st-key-tile_"] .stElementContainer:has(.stButton){position:absolute!important;inset:0;width:auto!important;height:auto!important;margin:0;z-index:3}
+div[class*="st-key-tile_"] .stButton{position:absolute;inset:0;margin:0;width:100%;height:100%}
+div[class*="st-key-tile_"] .stButton button{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;
+  opacity:0;cursor:pointer}
+div[class*="st-key-tile_"] .at-tile{transition:border-color .15s,transform .15s,box-shadow .15s,filter .15s}
+div[class*="st-key-tile_"]:hover .at-tile{border-color:var(--cyan);transform:translateY(-3px);
+  box-shadow:0 0 0 1px rgba(56,198,244,.45),0 0 18px rgba(56,198,244,.28),0 10px 22px rgba(0,0,0,.35)}
+div[class*="st-key-tile_"]:hover .at-tile.alt{border-color:var(--amber);
+  box-shadow:0 0 0 1px rgba(255,176,32,.5),0 0 18px rgba(255,176,32,.25),0 10px 22px rgba(0,0,0,.35)}
+div[class*="st-key-tile_"]:active .at-tile{transform:translateY(-1px) scale(.985);filter:brightness(1.18);transition-duration:.05s}
+div[class*="st-key-tile_"]:focus-within .at-tile{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(56,198,244,.55),0 0 18px rgba(56,198,244,.3)}
 /* stats panel rows used by hangar / garage */
 .at-stat{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid rgba(56,198,244,.1);font-size:14px}
 .at-stat span:first-child{color:#aebfd0}.at-stat b{color:#fff;font-variant-numeric:tabular-nums}
